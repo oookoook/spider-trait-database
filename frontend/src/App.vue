@@ -6,7 +6,7 @@
       dark
     >
       <v-toolbar-title>
-        <router-link style="color:white;text-decoration:none" to="/"><v-icon left>mdi-spider</v-icon>World {{ currentOrder ? orderDisplayName : 'Arachnida' }} Trait Database</router-link>
+        <router-link style="color:white;text-decoration:none" to="/"><v-icon left class="mr-8">{{ currentOrder ? 'mdi-home' : 'mdi-spider' }}</v-icon></router-link>World {{ currentOrder ? orderDisplayName : 'Arachnida' }} Trait Database
         </v-toolbar-title>
 
 
