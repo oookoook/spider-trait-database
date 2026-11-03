@@ -629,6 +629,18 @@ INSERT IGNORE INTO `spider_traits_db`.`trait_order` (`trait_id`, `order_id`)
 UPDATE taxonomy SET `order` = 'Araneae';
 
 
+-- later addition - backfill all trait_order and method_order relationships for existing traits and methods
+
+INSERT IGNORE INTO `spider_traits_db`.`trait_order` (`trait_id`, `order_id`)
+SELECT t.`id`, o.`id`
+FROM `spider_traits_db`.`trait` t
+CROSS JOIN `spider_traits_db`.`order` o;
+
+INSERT IGNORE INTO `spider_traits_db`.`method_order` (`method_id`, `order_id`)
+SELECT m.`id`, o.`id`
+FROM `spider_traits_db`.`method` m
+CROSS JOIN `spider_traits_db`.`order` o;
+
 -- =============================================================================
 
 SET SQL_MODE=@OLD_SQL_MODE;
