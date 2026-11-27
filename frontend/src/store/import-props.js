@@ -410,7 +410,7 @@ export default [
       text: 'Longitude',
       entity: 'location', 
       displayValue: (i) => i.location.coords.lon.raw,
-      save: (o, v) => {if(!o.location) o.location={}; if(!o.location.coords) o.location.coords = {}; if(!o.location.coords.lon) o.location.lon = {}; o.location.coords.lon.raw = v; }, 
+      save: (o, v) => {if(!o.location) o.location={}; if(!o.location.coords) o.location.coords = {}; if(!o.location.coords.lon) o.location.coords.lon = {}; o.location.coords.lon.raw = v; }, 
       isValid: (i, e) => (!i.location.coords.lon.raw && !i.location.coords.lat.raw) || !!i.location.coords.lon.conv || 'Value cannot be converted to a valid longitude',
     },
     /*
