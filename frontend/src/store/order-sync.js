@@ -1,4 +1,5 @@
-export const orderSensitiveModules = ['traits', 'methods', 'taxonomy', 'locations', 'references', 'datasets', 'data']
+export const orderSensitiveModules = ['traits', 'methods', 'taxonomy', 'locations', 'references', 'datasets', 'data'];
+export const enumSingulars = ['traitCategory',  'dataType', 'sex', 'lifeStage', 'measure'];
 
 export function setOrder (store, order) {
   if (!order) return

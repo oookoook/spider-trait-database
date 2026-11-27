@@ -1,4 +1,5 @@
 const endpoint = 'data';
+import { enumSingulars } from './order-sync'
 
 const getParams = function(filter, order) {
   var f = filter;
@@ -118,6 +119,12 @@ export default {
         autocomplete: async function(context, payload) {
           //console.log(`data/autocomplete ${payload.entity}`);
           //console.dir(payload);
+
+          // strip order from payload if this is an enum value or other field that does not support orders
+          if(enumSingulars.includes(payload.valueField.split('.')[0])) {
+            delete payload.order;
+          }
+
           payload.endpoint = `autocomplete/data`;
           var data = await context.dispatch('get', payload, { root: true });
           if(data) {
