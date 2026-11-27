@@ -38,7 +38,7 @@ The only button in the display section toggles between (i) shortening long value
 
 The buttons in this section are used to modify the data. The following section provides tutorials on common tasks.
 
-* Edit only the selected cell – to edit a single value.
+* Edit only the selected cell – to edit a single value. Saving an empty or whitespace-only value clears the field.
 * Edit the selected value in the whole column - serves as a batch replacement of values in one column. Can be used to correct typos or to replace synonyms with accepted values (e.g. `minimum` to `min` in the `measure` column)
 * Use this value as a rule for value change - used for operations such as "If value in column A is X, then put value Y in column B". Can be used for various tasks such as filling in trait or method description according to trait/method name or providing additional information (reference DOI, WSC LSID based on original name).
 * View distinct values in the selected column - This button lists all distinct values in the column. The replacement rules described above can be executed using the items from the distinct list. Also, the dialog that opens allows the display of _Distinct entities_ for certain columns (`trait_*`, `method_*`,`location_*`, `reference_*`). From that dialog, it is possible to create the entities (i.e. trait, method, location, or reference) that do not exist in the list.

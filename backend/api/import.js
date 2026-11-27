@@ -779,7 +779,8 @@ const updateRow = async function(params, body, auth) {
     var props = getPropsFromObject(body);
     
     Object.keys(props).forEach(i => {
-        newAttrs[getColumnName(i)] = props[i];
+        var value = props[i];
+        newAttrs[getColumnName(i)] = typeof value === 'string' && value.trim() === '' ? null : value;
     });
 
     //console.dir(newAttrs);
@@ -791,31 +792,19 @@ const updateRow = async function(params, body, auth) {
     newAttrs['duplicate'] = 0;
     newAttrs.changed = 1;
 
-    if(newAttrs['location_lat']) {
-        newAttrs['location_lat_conv'] = conv.parseCoord(newAttrs['location_lat']);
+    for (const column of ['location_lat', 'location_lon']) {
+        const value = newAttrs[column];
+        if(value || value === null) {
+            newAttrs[`${column}_conv`] = value === null ? null : conv.parseCoord(value);
+        }
     }
-    if(newAttrs['location_lon']) {
-        newAttrs['location_lon_conv'] = conv.parseCoord(newAttrs['location_lon']);
-    }
-
 
     // convert numeric values
-    if(newAttrs['value']) {
-        newAttrs['value_numeric'] = conv.parseNumber(newAttrs['value']);
-    }
-    if(newAttrs['frequency']) {
-        newAttrs['frequency_numeric'] = conv.parseNumber(newAttrs['frequency']);
-    }
-    if(newAttrs['sample_size']) {
-        newAttrs['sample_size_numeric'] = conv.parseNumber(newAttrs['sample_size']);
-    }
-
-    if(newAttrs['location_precision']) {
-        newAttrs['location_precision_numeric'] = conv.parseNumber(newAttrs['location_precision']);
-    }
-
-    if(newAttrs['altitude']) {
-        newAttrs['altitude_numeric'] = conv.parseNumber(newAttrs['altitude']);
+    for (const column of ['value', 'frequency', 'sample_size', 'location_precision', 'altitude']) {
+        const value = newAttrs[column];
+        if(value || value === null) {
+            newAttrs[`${column}_numeric`] = conv.parseNumber(value);
+        }
     }
     
     // convert timestamps (start, end)
