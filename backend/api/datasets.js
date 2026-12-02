@@ -46,6 +46,8 @@ const list = async function(limits, auth, showImport) {
          //console.log(r.date);
          r.restricted = r.restricted == 1,
          r.date = r.date.toJSON();
+         r.order = r.order_id;
+         delete(r.order_id);
      });
 
     return res;

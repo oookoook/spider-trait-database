@@ -31,7 +31,7 @@
     <v-row justify="space-between" align="center" class="my-16">
       <v-col cols="6" class="about-text text-xl-h5 text-subtitle-1">
       <div><p>
-        The team (in alphabetical order) is: J. Blasco-Arostegui, M. Domenech, L.F. Garcia, R. Jones, C. Komposch, P. Kozel, S. Mammola, G.S. de Miranda, S. Muller, T. Novak, Y. Simone, M. Villela.
+        The team (in alphabetical order) is: J. Blasco-Arostegui, M. Domenech, S.I.A. Foerster, L.F. Garcia, R. Jones, C. Komposch, P. Kozel, S. Mammola, G.S. de Miranda, S. Muller, T. Novak, Y. Simone, M. Villela.
       </p></div>
       </v-col>
       <v-col cols="4">

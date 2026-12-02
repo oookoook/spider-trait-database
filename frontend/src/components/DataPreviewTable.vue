@@ -21,7 +21,7 @@
     </template>
 
     <template v-slot:item.trait="{item}">
-        <entity-link-cell :abbrev="item.trait.name" :text="item.trait.abbrev" tooltip="View the trait detail" :link="`/traits/${item.trait.id}`" />
+        <entity-link-cell :abbrev="item.trait.name" :text="item.trait.abbrev" tooltip="View the trait detail" :link="`/${item.taxonomy.order.toLowerCase()}/traits/${item.trait.id}`" />
     </template>
 
     <template v-slot:item.value="{item}">
@@ -53,7 +53,7 @@
     
     
     <template v-slot:item.dataset="{item}">
-        <entity-link-cell :text="item.dataset.name" tooltip="View the dataset detail" :link="`/datasets/${item.dataset.id}`" />
+        <entity-link-cell :text="item.dataset.name" tooltip="View the dataset detail" :link="`/${item.taxonomy.order.toLowerCase()}/datasets/${item.dataset.id}`" />
     </template>
 
     <template v-slot:item.restricted="{item}">
@@ -62,7 +62,7 @@
     </template>
 
     <template v-slot:item.reference="{ item }">
-      <entity-link-cell v-if="item.reference" :abbrev="item.reference.abbrev.substr(0,20)" :text="item.reference.abbrev" tooltip="View the reference detail" :link="`/references/${item.reference.id}`" />
+      <entity-link-cell v-if="item.reference" :abbrev="item.reference.abbrev.substr(0,20)" :text="item.reference.abbrev" tooltip="View the reference detail" :link="`/${item.taxonomy.order.toLowerCase()}/references/${item.reference.id}`" />
     </template>
 
     <template v-slot:item.rowLink="{ item }">

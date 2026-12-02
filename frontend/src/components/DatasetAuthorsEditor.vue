@@ -3,7 +3,7 @@
     <h4>Authors list</h4>
     <v-row v-for="(a,i) in authors" :key="`author${i}`">
         <v-col cols="3">
-        <v-text-field required label="Name (Last, First)" hint="Family name first for correct Datacite reference" :readonly="readonly" v-model="a.name" :rules="[(v) => !!v || 'Name is required']"/>
+        <v-text-field required label="Name (Last First)" hint="Family name first for correct Datacite reference" :readonly="readonly" v-model="a.name" :rules="[(v) => !!v || 'Name is required']"/>
         </v-col>
         <v-col cols="4">
         <v-text-field label="ORCID" :readonly="readonly" v-model="a.orcid" prefix="https://orcid.org/" placeholder="0000-0000-0000-0000"/>

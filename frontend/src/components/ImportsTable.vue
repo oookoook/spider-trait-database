@@ -44,7 +44,8 @@
       <entity-link-cell v-if="canEdit(item.state)" tooltip="Edit or delete the dataset" :link="`/prepare/${item.id}`" icon="mdi-pencil" />
       <action-button tooltip v-if="canDelete(item.state)" icon="mdi-delete-forever-outline" text="Permanently delete" @click="$emit('remove', item)"/>
       <entity-link-cell v-if="canDelete(item.state)" tooltip="Transfer data back to import editor" :link="`/prepare/transfer/${item.id}`" icon="mdi-table-edit" />
-      <entity-link-cell v-if="item.state == 'approved'" tooltip="Set as filter in the data explorer" :link="`/data/order/${currentOrder || item.order}/dataset/${item.id}`" icon="mdi-filter" />
+      <entity-link-cell v-if="item.state == 'approved'" tooltip="Set as filter in the data explorer" :link="`/data/order/${(item.order || currentOrder || '').toLowerCase()}/dataset/${item.id}`" icon="mdi-filter" />
+      <entity-link-cell v-if="item.state == 'approved'" tooltip="View detail" :link="`/${(item.order || currentOrder || '').toLowerCase()}/datasets/${item.id}`" icon="mdi-eye-outline" />
     </template>
 
     <template v-slot:no-data>
