@@ -1,6 +1,7 @@
 -- Run in a fresh mysql client against spider_traits_db during the write pause.
 -- Generated from dataset-authors-20261204-normalized.tsv and the original export.
 -- Only changed IDs are staged. Missing or modified rows block the entire update.
+-- The original export omitted one trailing space stored on IDs 165 and 182.
 SET NAMES utf8mb4;
 
 CREATE TEMPORARY TABLE dataset_author_changes (
@@ -54,7 +55,7 @@ INSERT INTO dataset_author_changes (id, old_authors, new_authors) VALUES
     (160, 'Milano F, Blick T, Chatzaki M, Fukushima CS, Gajdoš P, Gibbons AT, Henriques S, Macías-Hernández N [0000-0003-4759-3619], Mammola S [0000-0002-4471-9055], Nentwig W [0000-0001-9682-8483], Nolan M, Pétillon J [0000-0002-7611-5133], Polchaninova N, Řezáč M [0000-0003-4373-7064], Sandström J, Smith H, Wiśniewski K, Cardoso P [0000-0001-8119-9960], Isaia M [0000-0001-5434-2127]', 'Milano F / Blick T / Chatzaki M / Fukushima, CS / Gajdoš P / Gibbons, AT / Henriques S / Macías-Hernández N [0000-0003-4759-3619] / Mammola S [0000-0002-4471-9055] / Nentwig W [0000-0001-9682-8483] / Nolan M / Pétillon J [0000-0002-7611-5133] / Polchaninova N / Řezáč M [0000-0003-4373-7064] / Sandström J / Smith H / Wiśniewski K / Cardoso P [0000-0001-8119-9960] / Isaia M [0000-0001-5434-2127]'),
     (162, 'Milano F, Blick T, Chatzaki M, Fukushima CS, Gajdoš P, Gibbons AT, Henriques S, Macías-Hernández N [0000-0003-4759-3619], Mammola S [0000-0002-4471-9055], Nentwig W [0000-0001-9682-8483], Nolan M, Pétillon J [0000-0002-7611-5133], Polchaninova N, Řezáč M [0000-0003-4373-7064], Sandström J, Smith H, Wiśniewski K, Cardoso P [0000-0001-8119-9960], Isaia M [0000-0001-5434-2127]', 'Milano F / Blick T / Chatzaki M / Fukushima, CS / Gajdoš P / Gibbons, AT / Henriques S / Macías-Hernández N [0000-0003-4759-3619] / Mammola S [0000-0002-4471-9055] / Nentwig W [0000-0001-9682-8483] / Nolan M / Pétillon J [0000-0002-7611-5133] / Polchaninova N / Řezáč M [0000-0003-4373-7064] / Sandström J / Smith H / Wiśniewski K / Cardoso P [0000-0001-8119-9960] / Isaia M [0000-0001-5434-2127]'),
     (164, 'Martišová M, Pekár S [0000-0002-0197-5040]', 'Martišová M / Pekár S [0000-0002-0197-5040]'),
-    (165, 'Martišová M, Pekár S [0000-0002-0197-5040]', 'Martišová M / Pekár S [0000-0002-0197-5040]'),
+    (165, CONCAT('Martišová M, Pekár S [0000-0002-0197-5040]', ' '), 'Martišová M / Pekár S [0000-0002-0197-5040]'),
     (166, 'Martišová M, Pekár S [0000-0002-0197-5040]', 'Martišová M / Pekár S [0000-0002-0197-5040]'),
     (167, 'Martišová M, Pekár S [0000-0002-0197-5040]', 'Martišová M / Pekár S [0000-0002-0197-5040]'),
     (170, 'Martišová M, Pekár S [0000-0002-0197-5040]', 'Martišová M / Pekár S [0000-0002-0197-5040]'),
@@ -64,7 +65,7 @@ INSERT INTO dataset_author_changes (id, old_authors, new_authors) VALUES
     (175, 'Isaia M [0000-0001-5434-2127], Mammola S [0000-0002-4471-9055]', 'Isaia M [0000-0001-5434-2127] / Mammola S [0000-0002-4471-9055]'),
     (176, 'Huber BA, Eberle J, Pekár S [0000-0002-0197-5040]', 'Huber, BA / Eberle J / Pekár S [0000-0002-0197-5040]'),
     (179, 'Mammola S [0000-0002-4471-9055], Pavlek P, Huber BA, Isaia M [0000-0001-5434-2127], Ballarin F,  Tolve M, Čupić I, Hesselberg T, Lunghi E, Mouron S, Graco Roza C, Cardoso P [0000-0001-8119-9960]', 'Mammola S [0000-0002-4471-9055] / Pavlek P / Huber, BA / Isaia M [0000-0001-5434-2127] / Ballarin F / Tolve M / Čupić I / Hesselberg T / Lunghi E / Mouron S / Graco Roza C / Cardoso P [0000-0001-8119-9960]'),
-    (182, 'Pekár S [0000-0002-0197-5040], Merckx T', 'Pekár S [0000-0002-0197-5040] / Merckx T'),
+    (182, CONCAT('Pekár S [0000-0002-0197-5040], Merckx T', ' '), 'Pekár S [0000-0002-0197-5040] / Merckx T'),
     (184, 'Tůma M, Pekár S [0000-0002-0197-5040]', 'Tůma M / Pekár S [0000-0002-0197-5040]'),
     (185, 'Wolff JO [0000-0003-2326-0326], Wierucka K, Paterno G, Coddington JA, Hormiga G, Kelly MBJ, Herberstein M, Ramírez MJ [0000-0002-0358-0130]', 'Wolff, JO [0000-0003-2326-0326] / Wierucka K / Paterno G / Coddington, JA / Hormiga G / Kelly, MBJ / Herberstein M / Ramírez, MJ [0000-0002-0358-0130]'),
     (186, 'Rothová H, Pekár S [0000-0002-0197-5040]', 'Rothová H / Pekár S [0000-0002-0197-5040]'),
