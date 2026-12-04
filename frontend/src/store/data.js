@@ -121,7 +121,7 @@ export default {
           //console.dir(payload);
 
           // strip order from payload if this is an enum value or other field that does not support orders
-          if(enumSingulars.includes(payload.valueField.split('.')[0])) {
+          if(enumSingulars.includes(payload.valueField?.split('.')[0])) {
             delete payload.order;
           }
 
