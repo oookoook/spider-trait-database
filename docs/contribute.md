@@ -33,7 +33,7 @@ You will need to fill in the following information:
 + Dataset name - Generated automatically, but can be changed to a user defined value. The dataset name must be unique, but a unique random id is attached to the provided name so that the contributor does not have to worry about the uniqueness of the dataset name.
 + Uploader name - Mandatory field. Automatically filled in from the user profile, but can be changed by the user.
 + Uploader e-mail - Mandatory field. E-mail of the person who uploads the data. It will be available only to the editor and administrator and used to contact the author uploader.
-+ Authors – Optional. List of authors of the dataset. This may or may not include the uploader.
++ Authors – Optional. Add one row per author, in the intended citation order. Enter `Jane Li` (First Last), `García Hernández, Luis Fernando` (Family, Given for compound surnames), or `Řezáč M.` (surname and initials). Use the separate fields for an optional ORCID and affiliation.
 + Author email(s) – Optional. E-mail address(es) of the author(s). It/They will be available only to the editor and administrator.
 + Notes – Optional. Any additional information passed to the editor concerning the dataset.
 

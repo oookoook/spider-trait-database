@@ -18,9 +18,12 @@
           <list-item title="State" icon="mdi-checkbox-marked-outline" ><span style="text-transform: capitalize;">{{item.state}}</span></list-item>
           <list-item title="Restricted access" :icon="item.restricted ? 'mdi-lock-outline' : 'mdi-lock-open-outline'"><span v-if="item.restricted" class="warning--text">Restricted</span><span v-else>Free</span></list-item>    
           <list-item title="Author email(s)" v-if="showUpdate && item.authorsEmail" :text="item.authorsEmail" icon="mdi-email-edit-outline" />
-          <!--<list-item title="Author(s)" :text="item.authors" icon="mdi-account-edit-outline" />-->
           <v-subheader inset class="overline">Authors</v-subheader>
-          <list-item v-for="(a,i) in parseAuthors(item.authors)" :title="a.name" :key="`author${i}`" icon="mdi-account-edit-outline" :text="getAuthorText(a)" :link="getAuthorLink(a)" link-tooltip="View ORCID profile" external />
+          <v-alert v-if="authorList.error" type="error" text>
+            {{ authorList.error }}
+            <div style="white-space: pre-wrap; overflow-wrap: anywhere;">{{ item.authors }}</div>
+          </v-alert>
+          <list-item v-for="(a,i) in authorList.authors" :title="a.name" :key="`author${i}`" icon="mdi-account-edit-outline" :text="getAuthorText(a)" :link="getAuthorLink(a)" link-tooltip="View ORCID profile" external />
         </v-list>
         <v-card-actions  v-if="item">
           <v-btn text :to="`/data/order/${currentOrder}/dataset/${item.id}`"><v-icon left>mdi-filter</v-icon>Set as filter in the data explorer</v-btn>
@@ -38,7 +41,7 @@
 
 import ListItem from '../components/ListItem'
 import ActionButton from '../components/ActionButton.vue'
-import AuthorsParser from '../mixins/authors-parser'
+import {parseAuthors} from '../shared/dataset-authors.mjs'
 
 export default {
   name: 'DatasetDetail',
@@ -46,7 +49,6 @@ export default {
     ListItem,
     ActionButton
   },
-  mixins: [AuthorsParser],
   props: { item: Object, loading: Boolean, showUpdate: Boolean, breadcrumbs: Array },
   data () {
     return {
@@ -54,11 +56,18 @@ export default {
     }
   },
   computed: {
+    authorList() {
+      try {
+        return {authors: parseAuthors(this.item?.authors), error: null};
+      } catch (error) {
+        return {authors: [], error: error.message};
+      }
+    },
     doiCreationAllowed() {
       if(!this.item) {
         return false;
       }
-      return !this.item.doi /*&& !!this.value.orcid */ && !!this.item.authors && this.item.state == 'approved';
+      return !this.item.doi && this.authorList.authors.length > 0 && this.item.state == 'approved';
     },
     currentOrder() {
       return this.$store.state.datasets.order;
@@ -70,38 +79,35 @@ export default {
   methods: {
     async createDoi() {
       this.doiLoading = true;
-      console.debug('create doi called');
-      let r = await this.$store.dispatch('doi/create', { id: this.item.id });
-      console.debug('create doir result', r);
-      await this.$store.dispatch(`datasets/get`, { id: this.item.id });
-      this.$store.dispatch('notify', { text: 'DOI record created. '});
-      this.doiLoading = false;
-      // button should appear automatically
-      //window.open(this.item.doiEditUrl, '_blank');
-    },
-    updateFromDoi() {
-      this.doiLoading = true;
-      console.debug('create doi called');
-      this.$store.dispatch('doi/get', { id: this.item.id }).then((d) => {
-        if(d.name != this.item.name || d.authors != this.item.authors) {
-          return this.$store.dispatch(`datasets/update`, d)
-        } else {
-
-          return Promise.resolve(true);
+      try {
+        const result = await this.$store.dispatch('doi/create', { id: this.item.id });
+        if (result?.id) {
+          await this.$store.dispatch('datasets/get', { id: this.item.id });
+          this.$store.dispatch('notify', { text: 'DOI record created.' });
         }
-      }).then((r) => {
-            if(r.id) {
-              // update was performed
-              this.$store.dispatch('notify', { text: 'Dataset was updated. '});
-              return this.$store.dispatch(`datasets/get`,{ id: this.item.id });
-            } else {
-              this.$store.dispatch('notify', { text: 'Dataset is up-to-date. '});
-              return Promise.resolve(true);
-            }
-      }).then(() => {
+      } finally {
         this.doiLoading = false;
-      })
-
+      }
+    },
+    async updateFromDoi() {
+      this.doiLoading = true;
+      try {
+        const dataset = await this.$store.dispatch('doi/get', { id: this.item.id });
+        if (!dataset) {
+          return;
+        }
+        if (dataset.name === this.item.name && dataset.authors === this.item.authors) {
+          this.$store.dispatch('notify', { text: 'Dataset is up-to-date.' });
+          return;
+        }
+        const result = await this.$store.dispatch('datasets/update', dataset);
+        if (result?.id) {
+          this.$store.dispatch('notify', { text: 'Dataset was updated.' });
+          await this.$store.dispatch('datasets/get', { id: this.item.id });
+        }
+      } finally {
+        this.doiLoading = false;
+      }
     },
     getAuthorText(a) {
       let info = [];

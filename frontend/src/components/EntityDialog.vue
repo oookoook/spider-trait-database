@@ -34,7 +34,8 @@
             :rules="[prop.isValid]"
             rows="1"
         ></v-textarea>
-      <component v-else-if="prop.component" :is="prop.component" v-model="it[prop.name]" :readonly="prop.isReadonly(it)" />
+      <component v-else-if="prop.component" :is="prop.component" :key="it.id" ref="fieldEditors"
+        v-model="it[prop.name]" :readonly="prop.isReadonly(it)" />
       <v-text-field v-else-if="!prop.autocomplete"
         v-model="it[prop.parent][prop.name]"
         :label="prop.label"
@@ -120,6 +121,13 @@ export default {
   },
   methods: {
     save() {
+      const results = (this.$refs.fieldEditors || [])
+        .filter(editor => typeof editor.validate === 'function')
+        .map(editor => editor.validate());
+      if (results.some(result => result !== true)) {
+        this.$store.dispatch('notify', {error: true, text: 'Please correct the invalid inputs before saving.'});
+        return;
+      }
       this.$emit('save', this.it);
     },
     remove() {

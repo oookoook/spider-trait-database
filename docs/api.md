@@ -85,7 +85,7 @@ The API response returns a JSON object with the following structure:
 
     * `id` - Unique ID.
     * `name` - Full dataset name.
-    * `authors` - Authors of the dataset
+    * `authors` - Nullable dataset author string. Separate authors with a literal ` / ` (space, slash, space). Each entry is a display name followed by optional `[ORCID]` and `(affiliation)` groups. Commas and slashes within metadata do not separate authors. For example: `García Hernández, Luis Fernando [0000-0002-1825-0097] (Institute A, Unit B / C) / Řezáč M.`
     * `restricted` - Boolean indicating if the usage of the record is restricted.
 
   * `reference` - Citation of the published or unpublished data. Consists of:
@@ -103,6 +103,8 @@ The API response returns a JSON object with the following structure:
   
   * `id` - Unique dataset id.
   * `name` - Dataset name.
+
+The field accepts up to 1024 Unicode characters. For DOI export, use `Family, Given` for compound family names. Without a comma, a trailing run of single-letter initials (with or without periods) is interpreted as given names; otherwise the final word is the family name. A single word is the family name with no given name. URL-encode the entire author filter as one path segment, including slashes (`%2F`), for example with `encodeURIComponent`.
 
 Full example:
 

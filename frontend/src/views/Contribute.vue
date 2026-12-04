@@ -40,7 +40,7 @@ The contributor should also provide either only the <code>method_abbrev</code> i
 <li>Dataset name – Generated automatically, but can be changed to a user defined value. The dataset name must be unique, but a unique random id is attached to the provided name so that the contributor does not have to worry about the uniqueness of the dataset name.</li>
 <li>Uploader name – Mandatory field. Automatically filled in from the user profile, but can be changed by the user.</li>
 <li>Uploader e-mail – Mandatory field. E-mail of the person who uploads the data. It will be available only to the editor and administrator and used to contact the author uploader.</li>
-<li>Authors – Optional. List of authors of the dataset. This may or may not include the uploader.</li>
+<li>Authors – Optional. Add one row per author in citation order. Use the separate fields for an optional ORCID and affiliation.</li>
 <li>Author email(s) – Optional. E-mail address(es) of the author(s). It/They will be available only to the editor and administrator.</li>
 <li>Notes – Optional. Any additional information passed to the editor concerning the dataset.</li>
 </ul>
@@ -48,7 +48,7 @@ The contributor should also provide either only the <code>method_abbrev</code> i
 <h3 class="text-h6">Dataset name</h3><p class="about-text text-xl-h5 text-subtitle-1">Generated automatically, but can be changed to a user defined value. The dataset name must be unique, but a unique random id will be attached to the provided name so that the contributor does not have to worry about the uniqueness of the dataset name.</p>
 <h3 class="text-h6">Uploader name</h3><p class="about-text text-xl-h5 text-subtitle-1">Mandatory field. Automatically filled in from the user profile, but can be changed by the user.</p>
 <h3 class="text-h6">Uploader e-mail</h3><p class="about-text text-xl-h5 text-subtitle-1">Mandatory field. E-mail of the person who uploads the data. It will be available only to the editor and administrator and used to contact the author uploader.</p>
-<h3 class="text-h6">Authors</h3><p class="about-text text-xl-h5 text-subtitle-1">Optional. List of authors of the dataset. This may or may not include the uploader.</p>
+<h3 class="text-h6">Authors</h3><p class="about-text text-xl-h5 text-subtitle-1">Optional. Add one row per author in citation order. Enter <code>Jane Li</code> (First Last), <code>García Hernández, Luis Fernando</code> (Family, Given for compound surnames), or <code>Řezáč M.</code> (surname and initials). Use the separate fields for an optional ORCID and affiliation.</p>
 <h3 class="text-h6">Author email(s)</h3><p class="about-text text-xl-h5 text-subtitle-1">Optional. E-mail address(es) of the author(s). Author email addresses will only be available to the editor and administrator.</p>
 <h3 class="text-h6">Notes</h3><p class="about-text text-xl-h5 text-subtitle-1 mb-16">Optional. Any additional information to be passed to the editor concerning the dataset.</p>
 

@@ -1,46 +1,28 @@
 const axios = require('axios');
 const settings = require('../settings');
+const {parseAuthors, encodeAuthors, splitPersonalName} = require('../../frontend/src/shared/dataset-authors.mjs');
 
 
 const convertDataset = (dataset, year, event) => {
     let title = dataset.name;
     let records = dataset.records;
-    authors = dataset.authors.split(',').map(a => {
-        let affiliation = null;
-        let nameIdentifiers = [];
-        let name = a.trim();
-        let givenName = null;
-        let familyName = null;
-        // affiliation
-        if(/\(.+\)/.test(name)) {
-            let match = name.match(/\((.+)\)/);
-            affiliation = { name: match[1].trim() };
-            name = name.replace(match[0], '').trim();
-        }
-        // orcid
-        if(/\[.+\]/.test(name)) {
-          let match = name.match(/\[(.+)\]/);
-          nameIdentifiers.push({
-            "schemeUri": "https://orcid.org",
-            "nameIdentifier": `https://orcid.org/${match[1].trim()}`,
-            "nameIdentifierScheme": "ORCID"
-          });
-          name = name.replace(match[0], '').trim();
-        }
-        let names = name.split(' ');
-        if(names.length > 1) {
-         givenName = names.slice(1).join(' '); 
-        }
-        familyName = names[0];
-        let author = {
+    const authors = parseAuthors(dataset.authors).map(({name, orcid, affiliation}) => {
+        const {givenName, familyName} = splitPersonalName(name);
+        return {
             name,
-            givenName,
+            ...(givenName === null ? {} : {givenName}),
             familyName,
-            affiliation,
-            nameIdentifiers
+            affiliation: affiliation === null ? [] : [{name: affiliation}],
+            nameIdentifiers: orcid === null ? [] : [{
+                schemeUri: 'https://orcid.org',
+                nameIdentifier: `https://orcid.org/${orcid}`,
+                nameIdentifierScheme: 'ORCID'
+            }]
         };
-        return author;
     });
+    if (!authors.length) {
+        throw new Error('At least one author is required to create a DOI.');
+    }
     let url = `${settings.baseUrl}/datasets/${dataset.id}`;
     if(!year) {
       year = new Date(dataset.date).getFullYear();
@@ -131,6 +113,29 @@ https://api.test.datacite.org/dois
     }
 }
 
+const encodeDoiCreators = (creators) => {
+    if (!Array.isArray(creators)) {
+        throw new Error('Expected a DataCite creators array.');
+    }
+    return encodeAuthors(creators.map((creator, i) => {
+        const {name, nameIdentifiers = [], affiliation = []} = creator ?? {};
+        if (!Array.isArray(nameIdentifiers) || !Array.isArray(affiliation)) {
+            throw new Error(`Author ${i + 1}: expected DataCite metadata arrays.`);
+        }
+        const identifier = nameIdentifiers.find(item =>
+            typeof item?.nameIdentifierScheme === 'string' && item.nameIdentifierScheme.toUpperCase() === 'ORCID');
+        const firstAffiliation = affiliation[0];
+        const affiliationName = typeof firstAffiliation === 'string' ? firstAffiliation : firstAffiliation?.name;
+        if (identifier && (typeof identifier.nameIdentifier !== 'string' || !identifier.nameIdentifier.trim())) {
+            throw new Error(`Author ${i + 1}: expected a DataCite ORCID identifier.`);
+        }
+        if (affiliation.length && (typeof affiliationName !== 'string' || !affiliationName.trim())) {
+            throw new Error(`Author ${i + 1}: expected a DataCite affiliation name.`);
+        }
+        return {name, orcid: identifier?.nameIdentifier, affiliation: affiliationName};
+    }));
+};
+
 const getDoi = async (id) => {
     let res = await axios.get(`/dois/${id}`, {
         baseURL: settings.dataCite.url,
@@ -147,22 +152,11 @@ const getDoi = async (id) => {
       doir.editUrl = getEditUrl(id);
       doir.spidertraits = { 
         name: doir.attributes.titles[0].title,
-        authors: doir.attributes.creators.map(a => { 
-            let o = a.name;
-            if(a.nameIdentifiers[0]) {
-              o = `${o} [${a.nameIdentifiers[0].nameIdentifier.replace(a.nameIdentifiers[0].schemeUri + '/', '')}]` 
-            }
-            if(a.affiliation[0]) {
-                o = `${o} (${a.affiliation[0]})`
-            }
-            
-            return o; 
-        }).join(', ')
+        authors: encodeDoiCreators(doir.attributes.creators)
       }; 
       return doir;
     } else {
-        console.error(`Getting DOI failed: [${res.data.errors.map(e => e.title).join(',')}]`);
-        return false;
+        throw new Error(`Getting DOI failed: [${res.data.errors.map(e => e.title).join(',')}]`);
     }
 }
 

@@ -62,16 +62,7 @@
             prepend-icon="mdi-at"
             :rules="aemailRules"
           ></v-text-field>
-          <!--<v-text-field
-            v-model="dataset.authors"
-            :counter="4096"
-            label="Authors"
-            :rules="authorsRules"
-            prepend-icon="mdi-table-edit"
-            :readonly="!!dataset.doi"
-          ></v-text-field>
-          -->
-          <dataset-authors-editor v-model="dataset.authors" :readonly="!!dataset.doi" />
+          <dataset-authors-editor :key="dataset.id" v-model="dataset.authors" :readonly="!!dataset.doi" />
           <!--
           <v-text-field
             v-model="dataset.orcid"
@@ -137,9 +128,6 @@ export default {
         v => !!v || 'Uploader E-mail is required',
         v => /.+@.+/.test(v) || 'Uploader E-mail must be valid'
       ],
-      authorsRules: [
-        v => !v || v.length <= 4096 || 'Author name(s) must be less than 4096 characters'
-      ],
       aemailRules: [
         v => !v || v.length <= 255 || 'Author email(s) must be less than 255 characters'
       ],
@@ -167,8 +155,7 @@ export default {
   },
   methods: {
     save() {
-      this.$refs.form.validate();
-      if(this.valid) {
+      if(this.$refs.form.validate()) {
         console.log('save event called');
         this.$emit('input', this.dataset);
         this.$emit('save', this.dataset);

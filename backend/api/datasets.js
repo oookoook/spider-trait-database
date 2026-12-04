@@ -3,6 +3,7 @@ var db = null;
 const fs = require('fs').promises;
 const path = require('path');
 const doi = require('../util/doi');
+const {AUTHORS_MAX_LENGTH, parseAuthors} = require('../../frontend/src/shared/dataset-authors.mjs');
 
 const getWhere = function(auth, showImport, remove) {
     if(!auth || !showImport) {
@@ -124,10 +125,18 @@ const prepareForUpdate = function(dataset, auth) {
     
 }
 
-// validate reference - check if abbrev is unique
 const validate = async function(dataset) {
     if(!dataset.name || dataset.name.length == 0) {
         return 'Dataset name cannot be empty.';
+    }
+
+    try {
+        parseAuthors(dataset.authors);
+    } catch (error) {
+        return error.message;
+    }
+    if(dataset.authors != null && [...dataset.authors].length > AUTHORS_MAX_LENGTH) {
+        return `Authors must be at most ${AUTHORS_MAX_LENGTH} characters.`;
     }
 
     var r = await db.query({table: 'dataset', sql: 'SELECT id FROM dataset WHERE name = ?', values: [dataset.name], nestTables: false});
@@ -140,11 +149,14 @@ const validate = async function(dataset) {
     if(dataset.id) {
         let s = await db.query({table: 'dataset', sql: 'SELECT name, authors, doi FROM dataset WHERE id = ?', values: [dataset.id], nestTables: false});
         let d = s[0];
-        if(d.doi != null) { //&& await doi.isPublished(dataset.id)
+        if(!d) {
+            return 'Dataset does not exist.';
+        }
+        if(d.doi != null) {
             let doii = await doi.getDoi(d.doi);
             if(
-            dataset.name != doii.spidertraits.name
-            || dataset.authors != doii.spidertraits.authors
+            dataset.name !== doii.spidertraits.name
+            || dataset.authors !== doii.spidertraits.authors
             ) {
                 v = 'Name or Authors do not match the DOI information.'
             }
@@ -158,7 +170,10 @@ const create = async function(body, auth) {
 }
 
 const update = async function(params, body, auth) {
-    return await db.updateEntity({params, body, table: 'dataset', auth, prepareForSql: prepareForUpdate, validate });
+    return await db.updateEntity({
+        params, body, table: 'dataset', auth, prepareForSql: prepareForUpdate,
+        validate: dataset => validate({...dataset, id: params.id})
+    });
 }
 
 const getDoi = async function(params, auth) {

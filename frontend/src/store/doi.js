@@ -15,7 +15,7 @@ export default {
         async get(context, payload) {
             let doi = await context.dispatch('get', {endpoint: `datasets/${payload.id}/doi` }, { root: true });
             
-            return doi.spidertraits;
+            return doi && doi.spidertraits;
             /*
             {
                 "id": "10.82248/g57g-rz52",
