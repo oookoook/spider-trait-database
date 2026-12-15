@@ -23,7 +23,10 @@ const convertDataset = (dataset, year, event) => {
     if (!authors.length) {
         throw new Error('At least one author is required to create a DOI.');
     }
-    let url = `${settings.baseUrl}/datasets/${dataset.id}`;
+    if (typeof dataset.order !== 'string' || !dataset.order.trim()) {
+        throw new Error('A dataset order is required to create a DOI.');
+    }
+    const url = `${settings.baseUrl}/${dataset.order.toLowerCase()}/datasets/${dataset.id}`;
     if(!year) {
       year = new Date(dataset.date).getFullYear();
     }
@@ -61,7 +64,7 @@ https://api.test.datacite.org/dois
       "types": {
         "resourceTypeGeneral": "Dataset"
       },
-      "url": "https://spidertraits.sci.muni.cz/datasets/1"
+      "url": "https://spidertraits.sci.muni.cz/araneae/datasets/1"
     }
   }
 }

@@ -5,6 +5,7 @@ const fs = require('node:fs/promises');
 const {createRequire} = require('node:module');
 const vm = require('node:vm');
 const {parseAuthors, encodeAuthors, splitPersonalName} = require('../../frontend/src/shared/dataset-authors.mjs');
+const settings = require('../settings');
 const doi = require('../util/doi');
 const datasets = require('../api/datasets');
 
@@ -104,7 +105,7 @@ test('refuses structured values that cannot be represented as one author', () =>
 });
 
 const auth = {isEditor: true};
-const dataset = {id: 42, name: 'Dataset', authors: authorText, records: 5};
+const dataset = {id: 42, name: 'Dataset', authors: authorText, records: 5, order: 'Scorpiones'};
 const doiId = '10.1234/fixture';
 
 function fakeDb(current) {
@@ -199,13 +200,15 @@ test('validates name syntax and the exact Unicode storage limit on dataset write
     assert.equal((await create(null)).error, undefined);
 });
 
-test('both single and batch DOI creation send the same creator mapping and reject missing creators before POST', async t => {
+test('single and batch DOI creation send the same creators and lowercase order URL', async t => {
     const post = t.mock.method(axios, 'post', async (url, body) => {
         assert.equal(url, '/dois');
         assert.deepEqual(body.data.attributes.creators, doi.convertDataset(dataset, 2026).authors);
+        assert.equal(body.data.attributes.url, `${settings.baseUrl}/scorpiones/datasets/42`);
         return {status: 201, data: {data: {id: doiId}}};
     });
-    const current = {...dataset, date: new Date(), imported: 3};
+    const {order, ...fields} = dataset;
+    const current = {...fields, order_id: order, date: new Date(), imported: 3};
     const db = fakeDb(current);
     const api = datasets(db);
     await api.createDoi({id: dataset.id}, {}, auth);
@@ -221,5 +224,8 @@ test('both single and batch DOI creation send the same creator mapping and rejec
     delete current.doi;
     current.authors = null;
     await assert.rejects(() => api.createDoi({id: dataset.id}, {}, auth), /At least one author/);
+    current.authors = authorText;
+    delete current.order_id;
+    await assert.rejects(() => api.createDoi({id: dataset.id}, {}, auth), /A dataset order is required/);
     assert.equal(post.mock.callCount(), 2);
 });
