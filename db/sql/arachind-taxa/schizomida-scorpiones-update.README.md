@@ -1,5 +1,11 @@
 # Schizomida and Scorpiones update
 
+**This is no longer insert-only.** The two workbooks are authoritative for
+unambiguous, unlinked species and subspecies. Apply updates records in place,
+inserts eligible additions and adds unambiguous Schizomida junior synonyms.
+It never deletes records, changes IDs, moves data or replaces existing aliases.
+Names absent from the workbooks are not removed.
+
 Run these Bash commands from the repository root against a UTF-8 database
 with [order-tables.sql](../order-tables.sql) already applied. Replace `YOUR_USER`
 and adjust the host and database if needed. `-p` prompts for the password.
@@ -20,19 +26,79 @@ less -S audit.tsv
 
 The [audit](update-schizomida-scorpiones.sql) uses temporary tables that
 disappear when `mysql` exits. It makes no permanent changes. Review the
-tab-separated result sets (the client may omit empty ones):
+tab-separated result sets (the client may omit empty ones). Start with the
+**`protected_id` report** near the end. To extract it from the batch output:
+
+```bash
+awk -F '\t' '$1=="order" {show=($2=="protected_id")} show' audit.tsv > linked-review.tsv
+less -S linked-review.tsv
+```
+
+`data_records` counts all rows directly referencing this ID via `data.taxonomy_id`,
+regardless of dataset status. A protected ID can appear for several reasons;
+do not sum repeated counts. `stored_name` is the linked taxon, `flagged_name`
+the name under review. No linked taxon is rewritten, even when only its
+metadata differs. A unique direct match can still receive a new junior synonym.
+The focused report lists concerns only, not every linked taxon.
+
+### Other results
 
 - Duplicate name candidates across both orders, including names absent from
   the workbooks. `direct_ids` and `alias_ids` identify the matching taxa.
-- Synonym matches, invalid taxa and metadata differences by Excel row.
-- Workbook totals (394 Schizomida and 2,926 Scorpiones) and `to_insert` counts.
-- All proposed additions, including two subspecies if missing.
+- `alias_only_name`: no direct match, only a synonym. Check `year_conflict = 1`
+  first: the workbook and the synonym's target have different publication
+  years. `NULL` means a year is missing. Only a verified variant can be renamed.
+- Synonym matches (including aliases of directly matched names), invalid taxa
+  and metadata differences by Excel row. Check `data_records` on each target.
+- `candidate_name`: possible matches with reasons below. Read `decision`:
+  `held` requires manual review, `protected` is linked, `rename` is scheduled.
+- `decision` / `taxonomy_id`: exact before/after list of proposed updates and
+  renames. Review family changes carefully, including **Hemiscorpiidae to
+  Hemiiscorpidae** as spelled in the scorpion workbook. Missing workbook
+  authorship or year does not erase a stored value.
+- `junior_name`: proposed synonym additions and conflicts (see below).
+- Summary per order: `unchanged + protected + held + to_update + to_rename + to_insert` equals
+  `workbook_names` (394 Schizomida and 2,926 Scorpiones).
+  `protected` counts uniquely resolved linked workbook rows. Ambiguous
+  matches remain `held` even if one or more candidate IDs are linked.
+- Only the `to_insert` rows appear in the final list. Check these before applying.
+
+| Hold reason | What to verify within the same order |
+| --- | --- |
+| `similar_spelling` | One letter added, removed, substituted or swapped with its neighbor in a stored name or alias. Species are compared within a genus; subspecies within a species. |
+| `existing_trinomial` | A proposed binomial is already the first two words of a longer name. Check for a misparsed subspecies. |
+| `possible_genus_change` | Same species epithet and publication year under another genus. |
+| `possible_old_combination` | An alias with that epithet under another genus points back to the proposed genus, but the target year differs or is unknown. |
+| `family_conflict` | A valid record in this genus uses another family. All conflicting IDs are listed. |
+| `missing_genus` | No valid genus-level record exists. The import does not create higher ranks. |
+| `known_variant` | A previous spelling or combination from the explicit candidate list is present. |
+
+These checks flag candidates, not confirmed duplicates. Compare `matched_name`
+with `stored_name` (the target of an alias), authorship and the workbook row.
+Resolve confirmed issues separately and rerun the audit. Unresolved holds
+can remain while you apply the other additions. An empty database will hold
+all rows because it lacks genus records.
+
+### Replacement and synonym rules
+
+Unique valid direct matches can receive the workbook classification and
+authorship. A rename also requires an explicit old/new pair in `variants`,
+matching structured and stored names, matching year and author (ignoring
+punctuation, case and accents), and a single target without competing workbook
+claims. Similar spelling alone never authorizes a rename.
+
+The SQL contains 204 distinct junior-name/Excel-row pairs from the Schizomida
+workbook. Unnamed specimens, misidentifications, homonyms, qualified usages
+and citation-only text are excluded. Only `add` creates a `taxonomy_name`
+link. Existing links are not duplicated. `multiple_targets`, `accepted_name`,
+`name_conflict` and `unresolved_target` require review. A null `target_id` for
+an `add` means the accepted taxon will be inserted in this transaction.
 
 ## 2. Recheck and apply
 
-Back up the database and pause taxonomy edits. If the data changed since
+Back up the database and pause taxonomy edits and data imports. If the data changed since
 review, repeat the audit first. The following command recalculates the list
-and **immediately inserts** missing names without another confirmation.
+and **immediately applies** the changes in one transaction without confirmation.
 
 ```bash
 cat update-schizomida-scorpiones.sql apply-schizomida-scorpiones.sql \
@@ -41,7 +107,7 @@ cat update-schizomida-scorpiones.sql apply-schizomida-scorpiones.sql \
 
 `cat` feeds both files to one fresh connection so the [apply step](apply-schizomida-scorpiones.sql)
 can use the temporary tables. Do not run it separately or pipe the historical
-seed files into this command. Existing records and aliases are left unchanged.
-Compare `inserted_taxa` with the sum of the reviewed `to_insert` counts.
-Repeat step 1 to verify both `to_insert` counts are zero; previously reported
-duplicates and metadata differences may remain.
+seed files into this command. Compare `updated_taxa` with `to_update + to_rename`,
+`inserted_taxa` with `to_insert` (summed across orders), and `added_synonyms`
+with `synonyms_to_add`. Repeat step 1 and review any remaining actions before
+another apply. Holds, protected records and conflicts can remain.

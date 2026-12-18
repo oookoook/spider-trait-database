@@ -1,15 +1,15 @@
 -- MariaDB 10.4+ / MySQL 8. Select the target database after order-tables.sql.
--- Run in a fresh connection with taxonomy edits paused, stopping on errors.
+-- Run in a fresh connection with taxonomy and data edits paused, stopping on errors.
 -- Audit only. To apply, concatenate this file with apply-schizomida-scorpiones.sql
--- in one mysql invocation (see README.md).
+-- in one mysql invocation (see schizomida-scorpiones-update.README.md).
 --
 -- schizomida.xlsx: 409 rows minus 15 marked fossils. Expand genus initials;
--- omit subfamily and junior synonym notes (including misidentifications).
+-- omit subfamily; stage named junior synonyms separately below.
 -- Remove bibliographic year suffixes; Surazomus caiubi lacks authorship.
 -- scorpiones -list.xlsx: 2926 rows, including two Paruroctonus subspecies.
 -- Binomial name overrides inconsistent Species cells in Excel rows
 -- 268, 933, 1206, 1484, 1929, 2218, 2530 and 2531.
--- Only species/subspecies are added, never higher ranks or synonym links.
+-- Existing data-linked taxa are never rewritten. No higher ranks or deletions.
 
 SET NAMES utf8mb4;
 CREATE TEMPORARY TABLE incoming_species (
@@ -3373,6 +3373,219 @@ INSERT INTO incoming_species VALUES
 ('Scorpiones', 2926, 'Vaejovidae', 'Wernerius', 'mumai', NULL, '(Sissom, 1993)', 1993, 'Wernerius mumai'),
 ('Scorpiones', 2927, 'Vaejovidae', 'Wernerius', 'spicatus', NULL, '(Haradon, 1974)', 1974, 'Wernerius spicatus');
 
+-- Named junior synonyms keyed by the accepted taxon's Excel row. Excludes
+-- misidentifications, specimen-only usages, homonyms and unnamed taxa.
+CREATE TEMPORARY TABLE junior_names (
+    excel_row INT NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    PRIMARY KEY (excel_row, name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO junior_names VALUES
+(14, 'Agastoschizomus pachypalpus'),
+(15, 'Protoschizomus treacyea'),
+(16, 'Protoschizomus pachypalpus'),
+(18, 'Schizomus mossambicus'),
+(19, 'Schizomus zuluanus'),
+(32, 'Schizomus machadoi'),
+(34, 'Schizomus davisi'),
+(34, 'Stenochrus davisi'),
+(39, 'Schizomus alejandroi'),
+(39, 'Stenochrus alejandroi'),
+(42, 'Schizomus brevipatellatus'),
+(42, 'Rowlandius brevipatellatus'),
+(42, 'Stenochrus brevipatellatus'),
+(43, 'Schizomus cerdoso'),
+(50, 'Schizomus subcerdoso'),
+(53, 'Schizomus buxtoni'),
+(55, 'Trithyreus daitoensis'),
+(55, 'Schizomus daitoensis'),
+(62, 'Schizomus sauteri'),
+(67, 'Schizomus yamasakii'),
+(69, 'Schizomus zhensis'),
+(70, 'Schizomus liberiensis'),
+(73, 'Apozomus mainae'),
+(74, 'Apozomus radon'),
+(75, 'Schizomus firstmani'),
+(75, 'Stenochrus firstmani'),
+(76, 'Stenochrus magico'),
+(77, 'Schizomus sbordonii'),
+(82, 'Schizomus madagassus'),
+(83, 'Schizomus milloti'),
+(84, 'Trithyreus pileti'),
+(87, 'Trithyreus siamensis'),
+(87, 'Schizomus siamensis'),
+(90, 'Schizomus vadoni'),
+(92, 'Apozomus weipa'),
+(95, 'Apozomus nob'),
+(97, 'Apozomus woodwardi'),
+(99, 'Schizomus cavernicola'),
+(100, 'Schizomus chaibassicus'),
+(108, 'Trithyreus claviger'),
+(114, 'Schizomus rowlandi'),
+(114, 'Cubazomus rowlandi'),
+(114, 'Troglocubazomus rowlandi'),
+(115, 'Schizomus armasi'),
+(118, 'Paradraculoides affinis'),
+(120, 'Paradraculoides anachoretus'),
+(124, 'Paradraculoides bythius'),
+(126, 'Paradraculoides catho'),
+(127, 'Paradraculoides celatus'),
+(130, 'Paradraculoides cochranus'),
+(131, 'Paradraculoides confusus'),
+(132, 'Paradraculoides eremius'),
+(133, 'Paradraculoides gnophicola'),
+(137, 'Paradraculoides kryptus'),
+(144, 'Paradraculoides obrutus'),
+(146, 'Paradraculoides trinity'),
+(147, 'Schizomus vinei'),
+(149, 'Schizomus decui'),
+(149, 'Rowlandius decui'),
+(151, 'Schizomus benoiti'),
+(152, 'Schizomus chalakudicus'),
+(154, 'Schizomus acrocaudatus'),
+(155, 'Schizomus centralis'),
+(156, 'Schizomus dispar'),
+(157, 'Schizomus drakos'),
+(158, 'Schizomus flavescens'),
+(159, 'Schizomus gladiator'),
+(163, 'Schizomus mumai'),
+(166, 'Schizomus simonis'),
+(167, 'Schizomus surinamensis'),
+(168, 'Schizomus tobago'),
+(169, 'Schizomus trinidanus'),
+(172, 'Schizomus yolandae'),
+(174, 'Schizomus mexicanus'),
+(174, 'Stenochrus mexicanus'),
+(175, 'Schizomus mulaiki'),
+(175, 'Stenochrus mulaiki'),
+(176, 'Schizomus reddelli'),
+(176, 'Stenochrus reddelli'),
+(178, 'Schizomus goodnightorum'),
+(178, 'Stenochrus goodnightorum'),
+(180, 'Stenochrus meambar'),
+(181, 'Schizomus orthoplax'),
+(181, 'Stenochrus orthoplax'),
+(182, 'Schizomus silvino'),
+(182, 'Stenochrus silvino'),
+(183, 'Trithyreus belkini'),
+(183, 'Schizomus belkini'),
+(184, 'Trithyreus borregoensis'),
+(184, 'Schizomus borregoensis'),
+(185, 'Trithyreus briggsi'),
+(185, 'Schizomus briggsi'),
+(187, 'Trithyreus joshuensis'),
+(187, 'Schizomus joshuensis'),
+(188, 'Schizomus pentapeltis'),
+(189, 'Schizomus seconensis'),
+(190, 'Trithyreus shoshonensis'),
+(190, 'Schizomus shoshonensis'),
+(191, 'Trithyreus wessoni'),
+(191, 'Schizomus wessoni'),
+(192, 'Schizomus oculatus'),
+(199, 'Schizomus insulaepinorum'),
+(199, 'Siguanesiotes insulaepinorum'),
+(201, 'Schizomus yunquensis'),
+(204, 'Heteronochrus estor'),
+(205, 'Schizomus hoffmannae'),
+(206, 'Schizomus infernalis'),
+(213, 'Stenochrus caballero'),
+(214, 'Schizomus lanceolatus'),
+(214, 'Stenochrus lanceolatus'),
+(215, 'Schizomus pallidus'),
+(215, 'Stenochrus pallidus'),
+(216, 'Schizomus tikaderi'),
+(232, 'Apozomus spec'),
+(234, 'Schizomus biocellatus'),
+(235, 'Olmeca brujo'),
+(236, 'Olmeca cruzlopezi'),
+(237, 'Olmeca santibanezi'),
+(238, 'Trithyreus luzonicus'),
+(240, 'Trithyreus sawadai'),
+(240, 'Schizomus sawadai'),
+(241, 'Schizomus lunatus'),
+(241, 'Schizomus similis'),
+(241, 'Schizomus remyi'),
+(241, 'Ovozomus similis'),
+(242, 'Schizomus peradeniyensis'),
+(243, 'Schizomus lacandonus'),
+(244, 'Schizomus moisii'),
+(244, 'Stenochrus moisii'),
+(245, 'Schizomus stewarti'),
+(246, 'Stenochrus tepezcuintle'),
+(247, 'Schizomus trilobatus'),
+(262, 'Schizomus alayoni'),
+(263, 'Schizomus anasilviae'),
+(265, 'Schizomus baracoae'),
+(266, 'Schizomus biconourus'),
+(268, 'Schizomus casabito'),
+(270, 'Schizomus cousinensis'),
+(271, 'Schizomus cubanacan'),
+(273, 'Schizomus desecheo'),
+(274, 'Schizomus ducoudrayi'),
+(275, 'Schizomus dumitrescoae'),
+(279, 'Schizomus gladiger'),
+(284, 'Schizomus insignis'),
+(288, 'Schizomus labarcae'),
+(289, 'Schizomus lantiguai'),
+(292, 'Schizomus longipalpus'),
+(298, 'Schizomus monensis'),
+(300, 'Schizomus naranjo'),
+(301, 'Schizomus negreai'),
+(302, 'Schizomus peckorum'),
+(305, 'Schizomus primibiconourus'),
+(308, 'Schizomus recuerdo'),
+(325, 'Schizomus viridis'),
+(326, 'Trithyreus africanus'),
+(329, 'Trithyreus brevicaudus'),
+(330, 'Nyctalops crassicaudata'),
+(330, 'Nyctalops tenuicaudata'),
+(332, 'Trithyreus ghesquierei'),
+(337, 'Trithyreus modestus'),
+(340, 'Trithyreus parvus'),
+(342, 'Notozomus perplexus'),
+(343, 'Trithyreus peteloti'),
+(344, 'Trithyreus procerus'),
+(345, 'Trithyreus schoutedeni'),
+(350, 'Schizomus bartolo'),
+(350, 'Stenochrus bartolo'),
+(351, 'Schizomus lukensi'),
+(351, 'Stenochrus lukensi'),
+(352, 'Schizomus latipes'),
+(353, 'Schizomus cookei'),
+(354, 'Schizomus mitchelli'),
+(356, 'Schizomus cavernicolens'),
+(356, 'Stenochrus portoricensis'),
+(359, 'Schizomus guatemalensis'),
+(361, 'Schizomus longimanus'),
+(361, 'Stenochrus portoricensis'),
+(362, 'Schizomus pecki'),
+(363, 'Schizomus portoricensis'),
+(363, 'Schizomus longimanus'),
+(363, 'Schizomus loreto'),
+(365, 'Schizomus troglobius'),
+(370, 'Trithyreus brasiliensis'),
+(370, 'Schizomus brasiliensis'),
+(376, 'Schizomus cuenca'),
+(377, 'Trithyreus cumbalensis'),
+(377, 'Schizomus cumbalensis'),
+(381, 'Trithyreus macarenensis'),
+(381, 'Schizomus macarenensis'),
+(387, 'Schizomus pallipatellatus'),
+(393, 'Trithyreus sturmi'),
+(393, 'Schizomus sturmi'),
+(397, 'Schizomus ashmolei'),
+(398, 'Tripeltis grassii'),
+(399, 'Schizomus sijuensis'),
+(401, 'Schizomus orghidani'),
+(401, 'Cubazomus orghidani'),
+(402, 'Schizomus palaciosi'),
+(402, 'Stenochrus palaciosi'),
+(403, 'Stenochrus valdezi'),
+(404, 'Rowlandius arenicola'),
+(405, 'Schizomus digitiger'),
+(408, 'Trithyreus bagnallii'),
+(408, 'Schizomus bagnallii');
+
 -- Index both representations of a taxon: manually added records may have
 -- missing or stale full_name. A match on either prevents another insertion.
 CREATE TEMPORARY TABLE existing_species_names (
@@ -3380,10 +3593,14 @@ CREATE TEMPORARY TABLE existing_species_names (
     name VARCHAR(768) NOT NULL,
     taxonomy_id INT NOT NULL,
     is_alias TINYINT NOT NULL,
-    INDEX (`order`, name(255))
+    genus_key VARCHAR(255) AS (LEFT(SUBSTRING_INDEX(name, ' ', 1), 255)) STORED,
+    species_key VARCHAR(255) AS (LEFT(SUBSTRING_INDEX(SUBSTRING_INDEX(name, ' ', 2), ' ', -1), 255)) STORED,
+    INDEX (`order`, genus_key),
+    INDEX (`order`, species_key),
+    INDEX (name(255), `order`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO existing_species_names
+INSERT INTO existing_species_names (`order`, name, taxonomy_id, is_alias)
 SELECT DISTINCT `order`, TRIM(REGEXP_REPLACE(raw_name, '[[:space:]]+', ' ')),
        taxonomy_id, is_alias
 FROM (
@@ -3402,25 +3619,59 @@ FROM (
 ) names_in_db
 WHERE raw_name IS NOT NULL AND TRIM(raw_name) <> '';
 
+CREATE TEMPORARY TABLE data_links (PRIMARY KEY (taxonomy_id)) AS
+SELECT d.taxonomy_id, COUNT(*) AS data_records
+FROM taxonomy t JOIN `data` d ON d.taxonomy_id = t.id
+WHERE t.`order` IN ('Schizomida', 'Scorpiones')
+GROUP BY d.taxonomy_id;
+
 -- Duplicate candidates across both complete orders, even outside the files.
 -- Count distinct IDs so a record's own alias cannot make it a duplicate.
+CREATE TEMPORARY TABLE duplicate_names AS
 SELECT `order`, name, COUNT(DISTINCT taxonomy_id) AS taxa,
        GROUP_CONCAT(DISTINCT IF(is_alias = 0, taxonomy_id, NULL) ORDER BY taxonomy_id) AS direct_ids,
-       GROUP_CONCAT(DISTINCT IF(is_alias = 1, taxonomy_id, NULL) ORDER BY taxonomy_id) AS alias_ids
+       GROUP_CONCAT(DISTINCT IF(is_alias = 1, taxonomy_id, NULL) ORDER BY taxonomy_id) AS alias_ids,
+       GROUP_CONCAT(DISTINCT IF(data_records > 0, taxonomy_id, NULL) ORDER BY taxonomy_id) AS protected_ids
 FROM existing_species_names
+LEFT JOIN data_links USING (taxonomy_id)
 GROUP BY `order`, name
-HAVING COUNT(DISTINCT taxonomy_id) > 1
-ORDER BY `order`, name;
+HAVING COUNT(DISTINCT taxonomy_id) > 1;
+SELECT * FROM duplicate_names ORDER BY `order`, name;
 
--- Synonyms, invalid records and metadata discrepancies: review, do not modify.
+CREATE TEMPORARY TABLE name_matches (PRIMARY KEY (`order`, excel_row)) AS
+SELECT s.`order`, s.excel_row, MIN(n.is_alias) AS alias_only,
+       IF(COUNT(DISTINCT n.taxonomy_id) = 1, MIN(n.taxonomy_id), NULL) AS unique_id
+FROM incoming_species s
+LEFT JOIN existing_species_names n ON n.`order` = s.`order` AND n.name = s.full_name
+GROUP BY s.`order`, s.excel_row;
+
+-- An alias alone may hide a newly accepted species. Compare publication years
+-- with the target taxon, not with the date of the synonym assignment.
+SELECT s.`order`, s.excel_row, s.full_name AS alias_only_name,
+       t.id, t.full_name AS stored_name, t.author AS stored_author,
+       s.author AS incoming_author, t.`year` AS stored_year, s.`year` AS incoming_year,
+       t.`year` <> s.`year` AS year_conflict, COALESCE(l.data_records, 0) AS data_records
+FROM incoming_species s
+JOIN name_matches m USING (`order`, excel_row)
+JOIN existing_species_names n ON n.`order` = s.`order` AND n.name = s.full_name
+JOIN taxonomy t ON t.id = n.taxonomy_id
+LEFT JOIN data_links l ON l.taxonomy_id = t.id
+WHERE m.alias_only = 1
+ORDER BY year_conflict DESC, s.`order`, s.excel_row, t.id;
+
+-- Keep the discrepancy report separate from the update decisions below.
+CREATE TEMPORARY TABLE discrepancies AS
 SELECT DISTINCT s.`order`, s.excel_row, s.full_name AS incoming_name,
-       n.is_alias, t.id, t.valid, t.valid_id, t.full_name AS stored_name,
+       n.is_alias, t.id, COALESCE(l.data_records, 0) AS data_records,
+       t.valid, t.valid_id, t.full_name AS stored_name,
+       IF(n.is_alias, t.`year` <> s.`year`, NULL) AS alias_year_conflict,
        t.family AS stored_family, s.family AS incoming_family,
        t.author AS stored_author, s.author AS incoming_author,
        t.`year` AS stored_year, s.`year` AS incoming_year
 FROM incoming_species s
 JOIN existing_species_names n USING (`order`)
 JOIN taxonomy t ON t.id = n.taxonomy_id
+LEFT JOIN data_links l ON l.taxonomy_id = t.id
 WHERE n.name = s.full_name
   AND (n.is_alias = 1 OR t.valid <> 1 OR t.valid_id IS NOT NULL
        OR NOT (BINARY t.full_name <=> s.full_name)
@@ -3429,16 +3680,288 @@ WHERE n.name = s.full_name
        OR NOT (BINARY NULLIF(t.subspecies, '') <=> s.subspecies)
        OR NOT (BINARY t.family <=> s.family)
        OR NOT (BINARY t.author <=> s.author)
-       OR NOT (t.`year` <=> s.`year`))
-ORDER BY s.`order`, s.excel_row;
+       OR NOT (t.`year` <=> s.`year`));
+SELECT * FROM discrepancies ORDER BY `order`, excel_row, is_alias, id;
 
-CREATE TEMPORARY TABLE missing_species AS
+CREATE TEMPORARY TABLE unmatched_species AS
 SELECT s.*
 FROM incoming_species s
-LEFT JOIN existing_species_names n ON n.`order` = s.`order` AND n.name = s.full_name
-WHERE n.taxonomy_id IS NULL;
+JOIN name_matches m USING (`order`, excel_row)
+WHERE m.alias_only IS NULL;
 
-SELECT s.`order`, COUNT(*) AS workbook_names, COUNT(m.full_name) AS to_insert
-FROM incoming_species s LEFT JOIN missing_species m USING (`order`, full_name)
-GROUP BY s.`order`;
-SELECT * FROM missing_species ORDER BY `order`, excel_row;
+CREATE TEMPORARY TABLE review_reasons (
+    `order` VARCHAR(16) NOT NULL,
+    excel_row INT NOT NULL,
+    reason VARCHAR(40) NOT NULL,
+    taxonomy_id INT,
+    matched_name VARCHAR(768),
+    INDEX (`order`, excel_row)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Require a valid genus record and consistent family placement across its
+-- current members. Include every conflicting ID so none of its links are hidden.
+CREATE TEMPORARY TABLE genus_members (
+    `order` VARCHAR(16) NOT NULL,
+    genus VARCHAR(255) NOT NULL,
+    family VARCHAR(255),
+    is_genus TINYINT NOT NULL,
+    id INT NOT NULL,
+    INDEX (`order`, genus)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO genus_members
+SELECT `order`, TRIM(genus), TRIM(family), COALESCE(TRIM(species), '') = '', id
+FROM taxonomy
+WHERE `order` IN ('Schizomida', 'Scorpiones') AND TRIM(genus) <> ''
+  AND valid = 1 AND valid_id IS NULL;
+
+INSERT INTO review_reasons
+SELECT s.`order`, s.excel_row, 'missing_genus', NULL, NULL
+FROM unmatched_species s
+LEFT JOIN genus_members t ON t.`order` = s.`order` AND t.genus = s.genus AND t.is_genus = 1
+WHERE t.id IS NULL;
+
+INSERT INTO review_reasons
+SELECT s.`order`, s.excel_row, 'family_conflict', t.id, NULL
+FROM unmatched_species s
+JOIN genus_members t USING (`order`, genus)
+WHERE t.family <> s.family;
+
+-- An alias has no publication year of its own. Also flag an old combination
+-- pointing to the incoming genus even when its target has a different year.
+INSERT INTO review_reasons
+SELECT DISTINCT s.`order`, s.excel_row,
+       CASE WHEN n.genus_key = s.genus THEN 'existing_trinomial'
+            WHEN t.`year` = s.`year` THEN 'possible_genus_change'
+            ELSE 'possible_old_combination' END,
+       n.taxonomy_id, n.name
+FROM unmatched_species s
+JOIN existing_species_names n ON n.`order` = s.`order` AND n.species_key = s.species
+JOIN taxonomy t ON t.id = n.taxonomy_id
+LEFT JOIN genus_members g ON g.id = t.id AND g.`order` = s.`order` AND g.genus = s.genus
+WHERE n.name LIKE '% %'
+  AND ((s.subspecies IS NULL AND n.name LIKE CONCAT(s.full_name, ' %'))
+       OR (n.genus_key <> s.genus
+           AND (t.`year` = s.`year` OR (n.is_alias = 1 AND g.id IS NOT NULL))));
+
+-- Test one substitution, insertion, deletion or adjacent transposition without
+-- installing a stored function. Compare subspecies only under the same parent.
+INSERT INTO review_reasons
+WITH RECURSIVE positions (pos) AS (
+    SELECT 1 UNION ALL SELECT pos + 1 FROM positions WHERE pos < 255
+), pairs AS (
+    SELECT s.`order`, s.excel_row, n.taxonomy_id, n.name,
+           COALESCE(s.subspecies, s.species) AS incoming,
+           SUBSTRING_INDEX(n.name, ' ', -1) AS stored
+    FROM unmatched_species s
+    JOIN existing_species_names n ON n.`order` = s.`order` AND n.genus_key = s.genus
+    WHERE CHAR_LENGTH(n.name) - CHAR_LENGTH(REPLACE(n.name, ' ', '')) = IF(s.subspecies IS NULL, 1, 2)
+      AND (s.subspecies IS NULL OR SUBSTRING_INDEX(n.name, ' ', 2) = CONCAT(s.genus, ' ', s.species))
+      AND ABS(CHAR_LENGTH(s.full_name) - CHAR_LENGTH(n.name)) <= 1
+      AND n.name NOT LIKE '% sp.'
+)
+SELECT DISTINCT p.`order`, p.excel_row, 'similar_spelling', p.taxonomy_id, p.name
+FROM pairs p
+STRAIGHT_JOIN positions ON pos <= GREATEST(CHAR_LENGTH(incoming), CHAR_LENGTH(stored))
+WHERE INSERT(incoming, pos, 1, '') = stored
+   OR INSERT(stored, pos, 1, '') = incoming
+   OR INSERT(incoming, pos, 1, '') = INSERT(stored, pos, 1, '')
+   OR INSERT(incoming, pos, 2, REVERSE(SUBSTRING(incoming, pos, 2))) = stored;
+
+-- These pairs are candidates, not instructions to rename a fuzzy match.
+-- Require the live name, authority, year and a single target in both directions.
+CREATE TEMPORARY TABLE variants (
+    incoming VARCHAR(255) PRIMARY KEY,
+    previous VARCHAR(255) NOT NULL UNIQUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO variants VALUES
+('Megaschizomus zhangshanensis', 'Megaschizomus zhongshanensis'),
+('Hubbardia seconensis', 'Hubbardia secoensis'),
+('Notozomus bronweneae', 'Notozomus bronwenae'),
+('Notozomus jaquelinae', 'Notozomus jacquelinae'),
+('Rowlandius ufbi', 'Rowlandius ufpi'),
+('Sotanostenochrus mitchelli', 'Sotanostenochrus mitchellii'),
+('Surazomus saturninonae', 'Surazomus saturninoae'),
+('Schizomus nidicolus', 'Schizomus nidicola'),
+('Bothriurus sanctaecrucis', 'Bothriurus sanctacrucis'),
+('Lisposoma josehermana', 'Lisposoma joseehermana'),
+('Compsobuthus egyptiensus', 'Compsobuthus egyptiensis'),
+('Sahil elmii', 'Sahil elmi'),
+('Nullibrotheas alleni', 'Nullibrotheas allenii'),
+('Centruroides terueli', 'Centruroides terueli de'),
+('Auyantepuia scorzai', 'Broteochactas scorzai'),
+('Alpiscorpius sultanensis', 'Euscorpius sultanensis'),
+('Auyantepuia fravalae', 'Neochactas fravalae'),
+('Auyantepuia gaillardi', 'Neochactas gaillardi'),
+('Auyantepuia kelleri', 'Neochactas kelleri'),
+('Auyantepuia mottai', 'Neochactas mottai'),
+('Auyantepuia parvulus', 'Neochactas parvulus'),
+('Auyantepuia sissomi', 'Neochactas sissomi');
+
+-- Even with incomplete metadata, a known variant must not fall through to INSERT.
+INSERT INTO review_reasons
+SELECT s.`order`, s.excel_row, 'known_variant', n.taxonomy_id, n.name
+FROM unmatched_species s JOIN variants v ON v.incoming = s.full_name
+JOIN existing_species_names n ON n.`order` = s.`order` AND n.name = v.previous;
+
+CREATE TEMPORARY TABLE claims (
+    `order` VARCHAR(16) NOT NULL, excel_row INT NOT NULL, taxonomy_id INT NOT NULL,
+    PRIMARY KEY (`order`, excel_row, taxonomy_id), INDEX (taxonomy_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO claims
+SELECT DISTINCT s.`order`, s.excel_row, n.taxonomy_id
+FROM incoming_species s
+JOIN existing_species_names n ON n.`order` = s.`order` AND n.name = s.full_name;
+
+-- Keep competing matches, including aliases, visible when resolving variants.
+CREATE TEMPORARY TABLE variant_candidates AS
+SELECT s.`order`, s.excel_row, MIN(n.taxonomy_id) AS taxonomy_id
+FROM incoming_species s JOIN variants v ON v.incoming = s.full_name
+JOIN name_matches m USING (`order`, excel_row)
+JOIN existing_species_names n ON n.`order` = s.`order` AND n.name = v.previous
+LEFT JOIN review_reasons r ON r.`order` = s.`order` AND r.excel_row = s.excel_row
+WHERE m.alias_only IS NULL OR (m.alias_only = 1 AND m.unique_id = n.taxonomy_id)
+GROUP BY s.`order`, s.excel_row
+HAVING COUNT(DISTINCT n.taxonomy_id) = 1 AND MIN(n.is_alias) = 0
+   AND SUM(IF(r.reason IN ('missing_genus', 'family_conflict') OR r.taxonomy_id <> n.taxonomy_id, 1, 0)) = 0;
+
+INSERT INTO claims
+SELECT v.* FROM variant_candidates v JOIN name_matches m USING (`order`, excel_row)
+WHERE m.alias_only IS NULL;
+
+CREATE TEMPORARY TABLE claim_counts (PRIMARY KEY (taxonomy_id)) AS
+SELECT taxonomy_id, COUNT(*) AS workbook_claims FROM claims GROUP BY taxonomy_id;
+
+-- A stale full_name must not override a different structured species.
+CREATE TEMPORARY TABLE targets (PRIMARY KEY (`order`, excel_row), UNIQUE (taxonomy_id)) AS
+SELECT s.*, t.id AS taxonomy_id, COALESCE(l.data_records, 0) AS data_records,
+       CASE WHEN l.taxonomy_id IS NOT NULL THEN 'protected'
+            WHEN v.taxonomy_id IS NOT NULL THEN 'rename'
+            WHEN NOT (BINARY t.full_name <=> s.full_name)
+              OR NOT (BINARY t.family <=> s.family)
+              OR NOT (BINARY t.genus <=> s.genus)
+              OR NOT (BINARY t.species <=> s.species)
+              OR NOT (BINARY NULLIF(t.subspecies, '') <=> s.subspecies)
+              OR (s.author IS NOT NULL AND NOT (BINARY t.author <=> s.author))
+              OR (s.`year` IS NOT NULL AND NOT (t.`year` <=> s.`year`))
+            THEN 'update' ELSE 'unchanged' END AS decision
+FROM incoming_species s
+JOIN name_matches m USING (`order`, excel_row)
+LEFT JOIN variant_candidates v USING (`order`, excel_row)
+LEFT JOIN variants p ON p.incoming = s.full_name
+JOIN taxonomy t ON t.id = COALESCE(v.taxonomy_id, m.unique_id)
+JOIN claim_counts c ON c.taxonomy_id = t.id AND c.workbook_claims = 1
+LEFT JOIN data_links l ON l.taxonomy_id = t.id
+WHERE t.valid = 1 AND t.valid_id IS NULL
+  AND CONVERT(CONCAT_WS(' ', TRIM(t.genus), TRIM(t.species), NULLIF(TRIM(t.subspecies), '')) USING utf8mb4)
+      COLLATE utf8mb4_unicode_ci = IF(v.taxonomy_id IS NULL, s.full_name, p.previous)
+  AND ((m.alias_only = 0 AND (NULLIF(TRIM(t.full_name), '') IS NULL
+       OR CONVERT(TRIM(t.full_name) USING utf8mb4) COLLATE utf8mb4_unicode_ci = s.full_name))
+    OR (v.taxonomy_id IS NOT NULL
+       AND CONVERT(t.full_name USING utf8mb4) COLLATE utf8mb4_unicode_ci = p.previous
+       AND t.`year` = s.`year`
+       AND REGEXP_REPLACE(CONVERT(t.author USING utf8mb4), '[^[:alnum:]]', '') COLLATE utf8mb4_unicode_ci
+           = REGEXP_REPLACE(s.author, '[^[:alnum:]]', '')));
+
+SELECT s.`order`, s.excel_row, s.full_name AS candidate_name, r.reason,
+       COALESCE(a.decision, 'held') AS decision,
+       r.taxonomy_id, COALESCE(l.data_records, 0) AS data_records,
+       r.matched_name, t.full_name AS stored_name,
+       t.family AS stored_family, s.family AS incoming_family,
+       t.author AS stored_author, s.author AS incoming_author,
+       t.`year` AS stored_year, s.`year` AS incoming_year
+FROM unmatched_species s
+JOIN review_reasons r USING (`order`, excel_row)
+LEFT JOIN taxonomy t ON t.id = r.taxonomy_id
+LEFT JOIN data_links l ON l.taxonomy_id = t.id
+LEFT JOIN targets a ON a.`order` = s.`order` AND a.excel_row = s.excel_row
+ORDER BY s.`order`, s.excel_row, r.reason, r.taxonomy_id, r.matched_name;
+
+SELECT a.`order`, a.excel_row, a.decision, a.taxonomy_id, a.data_records,
+       t.full_name AS stored_name, a.full_name AS incoming_name,
+       t.family AS stored_family, a.family AS incoming_family,
+       t.author AS stored_author, a.author AS incoming_author,
+       t.`year` AS stored_year, a.`year` AS incoming_year
+FROM targets a JOIN taxonomy t ON t.id = a.taxonomy_id
+WHERE a.decision IN ('rename', 'update')
+ORDER BY a.`order`, a.excel_row;
+
+CREATE TEMPORARY TABLE ready_species AS
+SELECT s.*
+FROM unmatched_species s
+LEFT JOIN review_reasons r USING (`order`, excel_row)
+WHERE r.reason IS NULL;
+
+CREATE TEMPORARY TABLE junior_counts (PRIMARY KEY (name)) AS
+SELECT name, COUNT(*) AS proposed_targets FROM junior_names GROUP BY name;
+
+-- Include accepted names not yet present in the database in collision checks.
+CREATE TEMPORARY TABLE accepted_names (PRIMARY KEY (full_name)) AS
+SELECT full_name FROM incoming_species WHERE `order` = 'Schizomida';
+
+CREATE TEMPORARY TABLE synonym_plan AS
+SELECT DISTINCT j.excel_row, j.name AS junior_name, s.full_name AS accepted_name,
+       a.taxonomy_id AS target_id, a.data_records AS target_data_records,
+       n.taxonomy_id AS existing_id, COALESCE(l.data_records, 0) AS existing_data_records,
+       CASE WHEN c.proposed_targets > 1 THEN 'multiple_targets'
+            WHEN b.full_name IS NOT NULL THEN 'accepted_name'
+            WHEN z.full_name IS NULL AND (a.taxonomy_id IS NULL
+              OR (a.decision = 'protected' AND NOT (m.alias_only <=> 0))) THEN 'unresolved_target'
+            WHEN n.taxonomy_id IS NULL THEN 'add'
+            WHEN n.taxonomy_id = a.taxonomy_id AND n.is_alias = 1 THEN 'existing'
+            ELSE 'name_conflict' END AS decision
+FROM junior_names j JOIN junior_counts c ON c.name = j.name
+JOIN incoming_species s ON s.`order` = 'Schizomida' AND s.excel_row = j.excel_row
+JOIN name_matches m ON m.`order` = s.`order` AND m.excel_row = j.excel_row
+LEFT JOIN targets a ON a.`order` = s.`order` AND a.excel_row = j.excel_row
+LEFT JOIN ready_species z ON z.`order` = s.`order` AND z.excel_row = j.excel_row
+LEFT JOIN accepted_names b ON b.full_name = j.name
+LEFT JOIN existing_species_names n ON n.`order` = s.`order` AND n.name = j.name
+LEFT JOIN data_links l ON l.taxonomy_id = n.taxonomy_id;
+
+SELECT * FROM synonym_plan WHERE decision <> 'existing'
+ORDER BY decision, excel_row, junior_name, existing_id;
+SELECT COUNT(*) AS synonyms_to_add FROM synonym_plan WHERE decision = 'add';
+
+-- Focused report: each line identifies one affected ID and why it needs review.
+-- Materialize in stages since MySQL cannot reopen a temporary table in a UNION.
+CREATE TEMPORARY TABLE concerns (
+    taxonomy_id INT NOT NULL,
+    reason VARCHAR(40) NOT NULL,
+    excel_row INT,
+    flagged_name VARCHAR(768) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO concerns
+SELECT n.taxonomy_id, 'duplicate_name', NULL, n.name
+FROM duplicate_names d JOIN existing_species_names n USING (`order`, name)
+UNION ALL
+SELECT id, IF(is_alias, 'alias_match', 'metadata_or_status'), excel_row, incoming_name
+FROM discrepancies
+UNION ALL
+SELECT r.taxonomy_id, r.reason, r.excel_row, s.full_name
+FROM review_reasons r JOIN unmatched_species s USING (`order`, excel_row)
+WHERE r.taxonomy_id IS NOT NULL;
+INSERT INTO concerns
+SELECT existing_id, decision, excel_row, junior_name FROM synonym_plan
+WHERE existing_id IS NOT NULL AND decision <> 'existing';
+INSERT INTO concerns
+SELECT target_id, decision, excel_row, junior_name FROM synonym_plan
+WHERE target_id IS NOT NULL AND decision NOT IN ('existing', 'add');
+
+SELECT DISTINCT t.`order`, c.taxonomy_id AS protected_id, t.full_name AS stored_name,
+       l.data_records, c.reason, c.excel_row, c.flagged_name
+FROM concerns c JOIN data_links l USING (taxonomy_id)
+JOIN taxonomy t ON t.id = c.taxonomy_id
+ORDER BY l.data_records DESC, t.`order`, protected_id, c.reason, c.excel_row, c.flagged_name;
+
+SELECT m.`order`, COUNT(*) AS workbook_names,
+       COUNT(IF(a.decision = 'unchanged', 1, NULL)) AS unchanged,
+       COUNT(IF(a.decision = 'protected', 1, NULL)) AS protected,
+       COUNT(*) - COUNT(a.taxonomy_id) - COUNT(s.full_name) AS held,
+       COUNT(IF(a.decision = 'update', 1, NULL)) AS to_update,
+       COUNT(IF(a.decision = 'rename', 1, NULL)) AS to_rename,
+       COUNT(s.full_name) AS to_insert
+FROM name_matches m LEFT JOIN ready_species s USING (`order`, excel_row)
+LEFT JOIN targets a USING (`order`, excel_row)
+GROUP BY m.`order`;
+SELECT * FROM ready_species ORDER BY `order`, excel_row;
