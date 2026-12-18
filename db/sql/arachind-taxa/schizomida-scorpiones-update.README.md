@@ -132,8 +132,11 @@ another apply. Holds, protected records and conflicts can remain.
 ## Separate operation: resolve direct-name / synonym collisions
 
 [resolve-synonym-collisions.sql](resolve-synonym-collisions.sql) is independent
-of the workbook import. Use the Bash `db` array above and a fresh connection
-for each command. Do not concatenate it with the workbook scripts.
+of the workbook import. It uses only the live database and covers every named
+order **except Araneae**. Unknown (NULL or blank) orders are skipped. Matches
+never cross orders. Run this cleanup before rerunning the workbook audit.
+Use the Bash `db` array above and a fresh connection for each command. Do not
+concatenate it with the workbook scripts.
 
 ```bash
 "${db[@]}" < resolve-synonym-collisions.sql > collisions.tsv
@@ -142,9 +145,11 @@ less -S collisions.tsv
 
 Review **every `convert` row**. This operation treats the alias target as
 accepted even if the workbook lists both names as accepted. A unique mapping
-does not prove scientific synonymy. It covers all ranks in Schizomida and
-Scorpiones, including genus records (`sp.`). Several different source names
-can independently point to the same accepted taxon.
+does not prove scientific synonymy. The report covers all ranks, including
+genus records (`sp.`), and shows per-order and overall conversion totals.
+Several different source names can independently point to the same accepted
+taxon. Sharing a target is not a conflict: aliases without a matching direct
+name stay in `taxonomy_name`.
 
 For example, if *Androctonus australis* (81696) is an alias of
 *Androctonus tihamicus* (81729), the script sets `valid = 0, valid_id = 81729`

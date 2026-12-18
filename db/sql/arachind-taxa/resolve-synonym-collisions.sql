@@ -1,11 +1,12 @@
--- Independent of the workbook import. Preview by default. For apply, use a
+-- Database-only cleanup for all named orders except Araneae. Preview by default.
+-- For apply, use a
 -- fresh batch connection with SET @apply_synonym_collisions = 1 before this
 -- file, stop on errors, and pause taxonomy edits (see the update README).
 SET NAMES utf8mb4;
 SET @apply_synonym_collisions = COALESCE(@apply_synonym_collisions, 0);
 
 CREATE TEMPORARY TABLE collision_names (
-    `order` VARCHAR(16) NOT NULL,
+    `order` VARCHAR(255) NOT NULL,
     name VARCHAR(255) NOT NULL,
     taxon_id INT NOT NULL,
     alias_id INT,
@@ -17,14 +18,14 @@ START TRANSACTION;
 INSERT INTO collision_names
 SELECT `order`, TRIM(REGEXP_REPLACE(full_name, '[[:space:]]+', ' ')), id, NULL
 FROM taxonomy
-WHERE `order` IN ('Schizomida', 'Scorpiones') AND TRIM(full_name) <> ''
+WHERE LOWER(TRIM(`order`)) NOT IN ('', 'araneae') AND TRIM(full_name) <> ''
 UNION ALL
 SELECT t.`order`, TRIM(REGEXP_REPLACE(n.name, '[[:space:]]+', ' ')), t.id, n.id
 FROM taxonomy_name n JOIN taxonomy t ON t.id = n.taxonomy_id
-WHERE t.`order` IN ('Schizomida', 'Scorpiones') AND TRIM(n.name) <> '';
+WHERE LOWER(TRIM(t.`order`)) NOT IN ('', 'araneae') AND TRIM(n.name) <> '';
 
--- Count all IDs before filtering on validity, so a second inactive match
--- cannot make an ambiguous name appear unique.
+-- Uniqueness is per name within an order, not per destination. Different
+-- synonyms may share a target. Count inactive matches before deciding.
 CREATE TEMPORARY TABLE collision_groups AS
 SELECT `order`, name,
        MIN(IF(alias_id IS NULL, taxon_id, NULL)) AS source_id,
@@ -79,6 +80,9 @@ LEFT JOIN collision_destinations previous_target ON previous_target.taxon_id = s
 WHERE g.direct_count = 1 AND g.target_count = 1 AND s.id <> t.id;
 
 SELECT * FROM collision_plan ORDER BY `order`, source_name, alias_id;
+SELECT `order`, COUNT(DISTINCT source_id) AS taxa_to_redirect, COUNT(*) AS aliases_to_delete
+FROM collision_plan WHERE decision = 'convert'
+GROUP BY `order` ORDER BY `order`;
 SELECT COUNT(DISTINCT source_id) AS taxa_to_redirect, COUNT(*) AS aliases_to_delete
 FROM collision_plan WHERE decision = 'convert';
 
@@ -87,6 +91,7 @@ JOIN taxonomy t ON t.id = p.target_id
 JOIN taxonomy_name a ON a.id = p.alias_id AND a.taxonomy_id = t.id
 SET s.valid = 0, s.valid_id = t.id
 WHERE @apply_synonym_collisions = 1 AND p.decision = 'convert'
+  AND s.`order` = t.`order` AND LOWER(TRIM(s.`order`)) NOT IN ('', 'araneae')
   AND s.valid = 1 AND s.valid_id IS NULL AND t.valid = 1 AND t.valid_id IS NULL
   AND a.valid = 1 AND BINARY a.name = BINARY s.full_name;
 SET @redirected_taxa = ROW_COUNT();
@@ -94,7 +99,9 @@ SET @redirected_taxa = ROW_COUNT();
 DELETE a FROM taxonomy_name a
 JOIN collision_plan p ON p.alias_id = a.id AND p.target_id = a.taxonomy_id
 JOIN taxonomy s ON s.id = p.source_id AND s.valid = 0 AND s.valid_id = p.target_id
+JOIN taxonomy t ON t.id = p.target_id AND t.`order` = s.`order`
 WHERE @apply_synonym_collisions = 1 AND p.decision = 'convert'
+  AND LOWER(TRIM(s.`order`)) NOT IN ('', 'araneae')
   AND BINARY a.name = BINARY s.full_name;
 SET @deleted_aliases = ROW_COUNT();
 COMMIT;
