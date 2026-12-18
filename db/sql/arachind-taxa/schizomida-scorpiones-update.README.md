@@ -128,3 +128,41 @@ seed files into this command. Compare `updated_taxa` with `to_update + to_rename
 `inserted_taxa` with `to_insert` (summed across orders), and `added_synonyms`
 with `synonyms_to_add`. Repeat step 1 and review any remaining actions before
 another apply. Holds, protected records and conflicts can remain.
+
+## Separate operation: resolve direct-name / synonym collisions
+
+[resolve-synonym-collisions.sql](resolve-synonym-collisions.sql) is independent
+of the workbook import. Use the Bash `db` array above and a fresh connection
+for each command. Do not concatenate it with the workbook scripts.
+
+```bash
+"${db[@]}" < resolve-synonym-collisions.sql > collisions.tsv
+less -S collisions.tsv
+```
+
+Review **every `convert` row**. This operation treats the alias target as
+accepted even if the workbook lists both names as accepted. A unique mapping
+does not prove scientific synonymy. It covers all ranks in Schizomida and
+Scorpiones, including genus records (`sp.`). Several different source names
+can independently point to the same accepted taxon.
+
+For example, if *Androctonus australis* (81696) is an alias of
+*Androctonus tihamicus* (81729), the script sets `valid = 0, valid_id = 81729`
+on 81696 and removes the matching alias from 81729. IDs are resolved live,
+not hardcoded. Neither taxonomy row is deleted. Data records stay linked to
+their original IDs, and unrelated aliases are unchanged.
+
+Names without a unique direct ID and a unique different alias target, inactive
+records, non-exact spellings, cycles and chains are held. Repeated identical
+alias rows for one target are listed separately and removed together.
+
+After backup, with taxonomy edits paused, apply only if the preview is correct:
+
+```bash
+"${db[@]}" --init-command='SET @apply_synonym_collisions = 1' \
+  < resolve-synonym-collisions.sql > collisions-applied.tsv && tail -n 2 collisions-applied.tsv
+```
+
+Apply recalculates the plan and commits immediately. Compare `redirected_taxa`
+and `deleted_aliases` with the preview totals. Repeat the preview to verify
+zero remaining conversions. Rerun the workbook audit before any further import.
