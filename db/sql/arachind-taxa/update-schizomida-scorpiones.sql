@@ -5,6 +5,7 @@
 --
 -- schizomida.xlsx: 409 rows minus 15 marked fossils. Expand genus initials;
 -- omit subfamily; stage named junior synonyms separately below.
+-- Correct Excel row 321 from Rowlandius ufbi to Rowlandius ufpi.
 -- Remove bibliographic year suffixes; Surazomus caiubi lacks authorship.
 -- scorpiones -list.xlsx: 2925 of 2926 rows. Skip P. bantai bantai (2767);
 -- keep P. bantai (2766) and the separate P. bantai saratoga (2768).
@@ -336,7 +337,7 @@ INSERT INTO incoming_species VALUES
 ('Schizomida', 318, 'Hubbardiidae', 'Rowlandius', 'tomasi', NULL, 'Armas, 2007', 2007, 'Rowlandius tomasi'),
 ('Schizomida', 319, 'Hubbardiidae', 'Rowlandius', 'tybykyra', NULL, 'Silva et al., 2026', 2026, 'Rowlandius tybykyra'),
 ('Schizomida', 320, 'Hubbardiidae', 'Rowlandius', 'ubajara', NULL, 'Santos, Ferreira & Buzatto, 2013', 2013, 'Rowlandius ubajara'),
-('Schizomida', 321, 'Hubbardiidae', 'Rowlandius', 'ufbi', NULL, 'Silva, Santos & Carvalho, 2024', 2024, 'Rowlandius ufbi'),
+('Schizomida', 321, 'Hubbardiidae', 'Rowlandius', 'ufpi', NULL, 'Silva, Santos & Carvalho, 2024', 2024, 'Rowlandius ufpi'),
 ('Schizomida', 322, 'Hubbardiidae', 'Rowlandius', 'vinai', NULL, 'Teruel, 2003', 2003, 'Rowlandius vinai'),
 ('Schizomida', 323, 'Hubbardiidae', 'Rowlandius', 'viquezi', NULL, 'Armas, 2009', 2009, 'Rowlandius viquezi'),
 ('Schizomida', 324, 'Hubbardiidae', 'Rowlandius', 'virginiae', NULL, 'Armas & Abud Antun, 2002', 2002, 'Rowlandius virginiae'),
@@ -3787,7 +3788,6 @@ INSERT INTO variants (incoming, previous) VALUES
 ('Hubbardia seconensis', 'Hubbardia secoensis'),
 ('Notozomus bronweneae', 'Notozomus bronwenae'),
 ('Notozomus jaquelinae', 'Notozomus jacquelinae'),
-('Rowlandius ufbi', 'Rowlandius ufpi'),
 ('Sotanostenochrus mitchelli', 'Sotanostenochrus mitchellii'),
 ('Surazomus saturninonae', 'Surazomus saturninoae'),
 ('Schizomus nidicolus', 'Schizomus nidicola'),
@@ -3884,8 +3884,30 @@ WHERE t.valid = 1 AND t.valid_id IS NULL
        AND REGEXP_REPLACE(CONVERT(t.author USING utf8mb4), '[^[:alnum:]]', '') COLLATE utf8mb4_unicode_ci
            = REGEXP_REPLACE(s.author, '[^[:alnum:]]', '')));
 
+-- Only these historical alias/target pairs may coexist with the new species.
+-- Keep the evidence in the audit; any other review reason still blocks insertion.
+UPDATE review_reasons r
+JOIN unmatched_species s USING (`order`, excel_row)
+JOIN taxonomy t ON t.id = r.taxonomy_id
+SET r.reason = 'approved_old_combination'
+WHERE r.`order` = 'Scorpiones' AND r.reason = 'possible_old_combination'
+  AND (s.full_name, r.matched_name, BINARY t.full_name) IN (
+    ('Gint insolitus', 'Buthus insolitus', 'Gint gubanensis'),
+    ('Hottentotta asimii', 'Buthotus asimii', 'Hottentotta arenaceus'),
+    ('Hottentotta syrticus', 'Buthus syrticus', 'Hottentotta stockwelli'),
+    ('Reddyanus kanak', 'Isometrus kanak', 'Reddyanus justi'),
+    ('Pandinops boschisi', 'Pandinus boschisi', 'Pandinops bellicosus')
+  );
+
+CREATE TEMPORARY TABLE ready_species AS
+SELECT s.*
+FROM unmatched_species s
+LEFT JOIN review_reasons r ON r.`order` = s.`order` AND r.excel_row = s.excel_row
+  AND r.reason <> 'approved_old_combination'
+WHERE r.reason IS NULL;
+
 SELECT s.`order`, s.excel_row, s.full_name AS candidate_name, r.reason,
-       COALESCE(a.decision, 'held') AS decision,
+       COALESCE(a.decision, IF(z.excel_row IS NULL, 'held', 'insert')) AS decision,
        r.taxonomy_id, COALESCE(l.data_records, 0) AS data_records,
        r.matched_name, t.full_name AS stored_name,
        t.family AS stored_family, s.family AS incoming_family,
@@ -3896,6 +3918,7 @@ JOIN review_reasons r USING (`order`, excel_row)
 LEFT JOIN taxonomy t ON t.id = r.taxonomy_id
 LEFT JOIN data_links l ON l.taxonomy_id = t.id
 LEFT JOIN targets a ON a.`order` = s.`order` AND a.excel_row = s.excel_row
+LEFT JOIN ready_species z ON z.`order` = s.`order` AND z.excel_row = s.excel_row
 ORDER BY s.`order`, s.excel_row, r.reason, r.taxonomy_id, r.matched_name;
 
 SELECT a.`order`, a.excel_row, a.decision, a.taxonomy_id, a.data_records,
@@ -3904,12 +3927,6 @@ SELECT a.`order`, a.excel_row, a.decision, a.taxonomy_id, a.data_records,
 FROM targets a JOIN taxonomy t ON t.id = a.taxonomy_id
 WHERE a.decision IN ('rename', 'update', 'genus_transfer', 'family_transfer')
 ORDER BY a.`order`, a.excel_row;
-
-CREATE TEMPORARY TABLE ready_species AS
-SELECT s.*
-FROM unmatched_species s
-LEFT JOIN review_reasons r USING (`order`, excel_row)
-WHERE r.reason IS NULL;
 
 CREATE TEMPORARY TABLE junior_counts (PRIMARY KEY (name)) AS
 SELECT name, COUNT(*) AS proposed_targets FROM junior_names GROUP BY name;
@@ -3974,6 +3991,26 @@ FROM concerns c JOIN data_links l USING (taxonomy_id)
 JOIN taxonomy t ON t.id = c.taxonomy_id
 LEFT JOIN targets a ON a.taxonomy_id = c.taxonomy_id
 ORDER BY l.data_records DESC, t.`order`, protected_id, c.reason, c.excel_row, c.flagged_name;
+
+-- One row per workbook hold, including exact matches excluded from targets.
+SELECT s.`order`, s.excel_row, s.full_name AS held_name,
+       CASE WHEN s.full_name IN ('Urophonius pehuenche', 'Brachistosternus pehuenche') THEN 'deferred'
+            WHEN m.alias_only IS NULL THEN 'review_candidate'
+            WHEN m.unique_id IS NULL THEN 'multiple_matches'
+            WHEN t.valid_id IS NOT NULL THEN 'redirected'
+            WHEN t.valid <> 1 THEN 'inactive'
+            WHEN c.workbook_claims > 1 THEN 'competing_claims'
+            WHEN m.alias_only = 1 THEN 'alias_only'
+            ELSE 'name_mismatch' END AS reason,
+       m.unique_id, t.valid_id, c.workbook_claims
+FROM incoming_species s
+JOIN name_matches m USING (`order`, excel_row)
+LEFT JOIN targets a USING (`order`, excel_row)
+LEFT JOIN ready_species z USING (`order`, excel_row)
+LEFT JOIN taxonomy t ON t.id = m.unique_id
+LEFT JOIN claim_counts c ON c.taxonomy_id = m.unique_id
+WHERE a.taxonomy_id IS NULL AND z.excel_row IS NULL
+ORDER BY s.`order`, s.excel_row;
 
 SELECT m.`order`, COUNT(*) AS workbook_names,
        COUNT(IF(a.decision = 'unchanged', 1, NULL)) AS unchanged,

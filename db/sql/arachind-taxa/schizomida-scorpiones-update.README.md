@@ -52,10 +52,16 @@ The focused report lists concerns only, not every linked taxon.
 - Synonym matches (including aliases of directly matched names), invalid taxa
   and metadata differences by Excel row. Check `data_records` on each target.
 - `candidate_name`: possible matches with reasons below. Read `decision`:
-  `held` requires manual review, `protected` is linked, `rename` is scheduled.
+  `held` requires manual review, `protected` is linked, `rename` is scheduled,
+  and `insert` creates a separate species for an approved historical combination.
 - `decision` / `taxonomy_id`: exact before/after list of proposed updates and
   renames. `genus_transfer` counts toward `to_rename`, `family_transfer` toward `to_update`.
 - `junior_name`: proposed synonym additions and conflicts (see below).
+- `held_name`: one row for each workbook name excluded from the plan.
+  `review_candidate` refers to the `candidate_name` details above.
+  `multiple_matches` means several IDs match one name; `competing_claims`
+  means multiple workbook rows claim the same ID. `redirected` shows the
+  existing `valid_id` and does not reactivate the taxon.
 - Summary per order: `unchanged + protected + held + to_update + to_rename + to_insert` equals
   `workbook_names` (394 Schizomida and 2,925 Scorpiones). Excel row 2767
   (*Paruroctonus bantai bantai*) is excluded in favor of *Paruroctonus bantai*.
@@ -88,6 +94,21 @@ remain visible for review; only new records receive workbook authorship.
 The workbook spelling `Hemiiscorpidae` is corrected to `Hemiscorpiidae` in
 staging. Leave *Urophonius pehuenche* and its *Brachistosternus pehuenche*
 alias unchanged.
+
+Schizomida row 321 is corrected from *Rowlandius ufbi* to *Rowlandius ufpi*.
+Keep the existing taxon and its authorship. Do not add the misspelling.
+
+The following five Scorpiones are approved as **separate species**. The
+`approved_old_combination` exception applies only to the listed historical
+alias and target. Neither is changed. Other conflicts still block insertion.
+
+| New species | Historical alias | Existing target |
+| --- | --- | --- |
+| Gint insolitus | Buthus insolitus | Gint gubanensis |
+| Hottentotta asimii | Buthotus asimii | Hottentotta arenaceus |
+| Hottentotta syrticus | Buthus syrticus | Hottentotta stockwelli |
+| Reddyanus kanak | Isometrus kanak | Reddyanus justi |
+| Pandinops boschisi | Pandinus boschisi | Pandinops bellicosus |
 
 The only linked renames are the transfers from *Neochactas* to
 *Auyantepuia* for **fravalae, gaillardi, kelleri, mottai, parvulus and sissomi**.
