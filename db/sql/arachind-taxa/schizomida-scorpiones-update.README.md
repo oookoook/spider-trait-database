@@ -171,3 +171,34 @@ After backup, with taxonomy edits paused, apply only if the preview is correct:
 Apply recalculates the plan and commits immediately. Compare `redirected_taxa`
 and `deleted_aliases` with the preview totals. Repeat the preview to verify
 zero remaining conversions. Rerun the workbook audit before any further import.
+
+## Separate operation: merge the eight direct duplicate pairs from audit.6
+
+[merge-direct-duplicates.sql](merge-direct-duplicates.sql) is restricted to
+the eight reviewed ID pairs in Opiliones and Solifugae. Preview first:
+
+```bash
+"${db[@]}" < merge-direct-duplicates.sql > direct-duplicates.tsv
+less -S direct-duplicates.tsv
+```
+
+`lower_records` and `higher_records` count live `data` rows for the lower
+and higher ID respectively. Keep the ID with more records; ties (including
+two zeros) keep the lower ID. Review the second table for differences in
+authorship, family and other metadata: **only the survivor's metadata remains**.
+Changed groups (including already merged pairs), inactive or redirected
+taxa, removal candidates with WSC identifiers and incoming redirects from
+other orders are held. Check every `merge` before applying.
+
+Back up first, pause all writes including imports, and use a fresh batch
+connection without `--force`. Apply recalculates the counts, moves data,
+staged imports, aliases and incoming redirects to the survivor, then deletes
+the other taxonomy row in the same transaction.
+
+```bash
+"${db[@]}" --init-command='SET @apply_direct_duplicates = 1' \
+  < merge-direct-duplicates.sql > direct-duplicates-applied.tsv
+```
+
+Compare `moved_data` with the sum of `records_to_move` and `deleted_taxa`
+with the number of `merge` rows. Repeat the collision preview to verify.
