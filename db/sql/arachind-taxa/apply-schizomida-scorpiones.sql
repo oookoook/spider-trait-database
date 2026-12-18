@@ -2,15 +2,21 @@
 -- Use a batch client without --force. Disconnect on error to roll back.
 START TRANSACTION;
 
--- Recheck live links even though the audit already excludes protected IDs.
+-- The six approved transfers change only the genus and displayed name.
+UPDATE taxonomy t JOIN targets a ON a.taxonomy_id = t.id
+SET t.genus = a.genus, t.full_name = a.full_name
+WHERE a.decision = 'genus_transfer' AND t.genus = 'Neochactas'
+  AND t.valid = 1 AND t.valid_id IS NULL;
+SET @transferred_taxa = ROW_COUNT();
+
+-- Recheck live links for every other change.
 UPDATE taxonomy t JOIN targets a ON a.taxonomy_id = t.id
 LEFT JOIN `data` d ON d.taxonomy_id = t.id
 SET t.family = a.family, t.genus = a.genus, t.species = a.species,
-    t.subspecies = a.subspecies, t.full_name = a.full_name,
-    t.author = COALESCE(a.author, t.author), t.`year` = COALESCE(a.`year`, t.`year`)
+    t.subspecies = a.subspecies, t.full_name = a.full_name
 WHERE a.decision IN ('update', 'rename') AND d.taxonomy_id IS NULL
   AND t.valid = 1 AND t.valid_id IS NULL;
-SET @updated_taxa = ROW_COUNT();
+SET @updated_taxa = ROW_COUNT() + @transferred_taxa;
 
 INSERT INTO taxonomy (`order`, family, genus, species, subspecies, author, `year`, valid, full_name)
 SELECT `order`, family, genus, species, subspecies, author, `year`, 1, full_name

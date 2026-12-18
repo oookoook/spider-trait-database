@@ -9,7 +9,8 @@
 -- scorpiones -list.xlsx: 2926 rows, including two Paruroctonus subspecies.
 -- Binomial name overrides inconsistent Species cells in Excel rows
 -- 268, 933, 1206, 1484, 1929, 2218, 2530 and 2531.
--- Existing data-linked taxa are never rewritten. No higher ranks or deletions.
+-- Only the six approved Neochactas transfers can rename linked taxa.
+-- Preserve existing authors and years. No higher ranks or deletions.
 
 SET NAMES utf8mb4;
 CREATE TEMPORARY TABLE incoming_species (
@@ -3373,6 +3374,10 @@ INSERT INTO incoming_species VALUES
 ('Scorpiones', 2926, 'Vaejovidae', 'Wernerius', 'mumai', NULL, '(Sissom, 1993)', 1993, 'Wernerius mumai'),
 ('Scorpiones', 2927, 'Vaejovidae', 'Wernerius', 'spicatus', NULL, '(Haradon, 1974)', 1974, 'Wernerius spicatus');
 
+-- Correct the source spelling before comparing families or planning inserts.
+UPDATE incoming_species SET family = 'Hemiscorpiidae'
+WHERE `order` = 'Scorpiones' AND family = 'Hemiiscorpidae';
+
 -- Named junior synonyms keyed by the accepted taxon's Excel row. Excludes
 -- misidentifications, specimen-only usages, homonyms and unnamed taxa.
 CREATE TEMPORARY TABLE junior_names (
@@ -3772,9 +3777,10 @@ WHERE INSERT(incoming, pos, 1, '') = stored
 -- Require the live name, authority, year and a single target in both directions.
 CREATE TEMPORARY TABLE variants (
     incoming VARCHAR(255) PRIMARY KEY,
-    previous VARCHAR(255) NOT NULL UNIQUE
+    previous VARCHAR(255) NOT NULL UNIQUE,
+    approved_transfer TINYINT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-INSERT INTO variants VALUES
+INSERT INTO variants (incoming, previous) VALUES
 ('Megaschizomus zhangshanensis', 'Megaschizomus zhongshanensis'),
 ('Hubbardia seconensis', 'Hubbardia secoensis'),
 ('Notozomus bronweneae', 'Notozomus bronwenae'),
@@ -3790,13 +3796,19 @@ INSERT INTO variants VALUES
 ('Nullibrotheas alleni', 'Nullibrotheas allenii'),
 ('Centruroides terueli', 'Centruroides terueli de'),
 ('Auyantepuia scorzai', 'Broteochactas scorzai'),
-('Alpiscorpius sultanensis', 'Euscorpius sultanensis'),
-('Auyantepuia fravalae', 'Neochactas fravalae'),
-('Auyantepuia gaillardi', 'Neochactas gaillardi'),
-('Auyantepuia kelleri', 'Neochactas kelleri'),
-('Auyantepuia mottai', 'Neochactas mottai'),
-('Auyantepuia parvulus', 'Neochactas parvulus'),
-('Auyantepuia sissomi', 'Neochactas sissomi');
+('Alpiscorpius sultanensis', 'Euscorpius sultanensis');
+
+INSERT INTO variants (incoming, previous, approved_transfer) VALUES
+('Auyantepuia fravalae', 'Neochactas fravalae', 1),
+('Auyantepuia gaillardi', 'Neochactas gaillardi', 1),
+('Auyantepuia kelleri', 'Neochactas kelleri', 1),
+('Auyantepuia mottai', 'Neochactas mottai', 1),
+('Auyantepuia parvulus', 'Neochactas parvulus', 1),
+('Auyantepuia sissomi', 'Neochactas sissomi', 1);
+
+INSERT INTO review_reasons
+SELECT `order`, excel_row, 'deferred', NULL, NULL FROM unmatched_species
+WHERE `order` = 'Scorpiones' AND full_name IN ('Urophonius pehuenche', 'Brachistosternus pehuenche');
 
 -- Even with incomplete metadata, a known variant must not fall through to INSERT.
 INSERT INTO review_reasons
@@ -3835,15 +3847,15 @@ SELECT taxonomy_id, COUNT(*) AS workbook_claims FROM claims GROUP BY taxonomy_id
 -- A stale full_name must not override a different structured species.
 CREATE TEMPORARY TABLE targets (PRIMARY KEY (`order`, excel_row), UNIQUE (taxonomy_id)) AS
 SELECT s.*, t.id AS taxonomy_id, COALESCE(l.data_records, 0) AS data_records,
-       CASE WHEN l.taxonomy_id IS NOT NULL THEN 'protected'
+       CASE WHEN v.taxonomy_id IS NOT NULL AND p.approved_transfer = 1 THEN 'genus_transfer'
+            WHEN l.taxonomy_id IS NOT NULL THEN 'protected'
+            WHEN s.full_name IN ('Urophonius pehuenche', 'Brachistosternus pehuenche') THEN 'unchanged'
             WHEN v.taxonomy_id IS NOT NULL THEN 'rename'
             WHEN NOT (BINARY t.full_name <=> s.full_name)
               OR NOT (BINARY t.family <=> s.family)
               OR NOT (BINARY t.genus <=> s.genus)
               OR NOT (BINARY t.species <=> s.species)
               OR NOT (BINARY NULLIF(t.subspecies, '') <=> s.subspecies)
-              OR (s.author IS NOT NULL AND NOT (BINARY t.author <=> s.author))
-              OR (s.`year` IS NOT NULL AND NOT (t.`year` <=> s.`year`))
             THEN 'update' ELSE 'unchanged' END AS decision
 FROM incoming_species s
 JOIN name_matches m USING (`order`, excel_row)
@@ -3879,11 +3891,9 @@ ORDER BY s.`order`, s.excel_row, r.reason, r.taxonomy_id, r.matched_name;
 
 SELECT a.`order`, a.excel_row, a.decision, a.taxonomy_id, a.data_records,
        t.full_name AS stored_name, a.full_name AS incoming_name,
-       t.family AS stored_family, a.family AS incoming_family,
-       t.author AS stored_author, a.author AS incoming_author,
-       t.`year` AS stored_year, a.`year` AS incoming_year
+       t.family AS stored_family, IF(a.decision = 'genus_transfer', t.family, a.family) AS planned_family
 FROM targets a JOIN taxonomy t ON t.id = a.taxonomy_id
-WHERE a.decision IN ('rename', 'update')
+WHERE a.decision IN ('rename', 'update', 'genus_transfer')
 ORDER BY a.`order`, a.excel_row;
 
 CREATE TEMPORARY TABLE ready_species AS
@@ -3949,9 +3959,11 @@ SELECT target_id, decision, excel_row, junior_name FROM synonym_plan
 WHERE target_id IS NOT NULL AND decision NOT IN ('existing', 'add');
 
 SELECT DISTINCT t.`order`, c.taxonomy_id AS protected_id, t.full_name AS stored_name,
-       l.data_records, c.reason, c.excel_row, c.flagged_name
+       l.data_records, c.reason, c.excel_row, c.flagged_name,
+       IF(a.decision = 'genus_transfer', 'genus_transfer', 'protected') AS decision
 FROM concerns c JOIN data_links l USING (taxonomy_id)
 JOIN taxonomy t ON t.id = c.taxonomy_id
+LEFT JOIN targets a ON a.taxonomy_id = c.taxonomy_id
 ORDER BY l.data_records DESC, t.`order`, protected_id, c.reason, c.excel_row, c.flagged_name;
 
 SELECT m.`order`, COUNT(*) AS workbook_names,
@@ -3959,7 +3971,7 @@ SELECT m.`order`, COUNT(*) AS workbook_names,
        COUNT(IF(a.decision = 'protected', 1, NULL)) AS protected,
        COUNT(*) - COUNT(a.taxonomy_id) - COUNT(s.full_name) AS held,
        COUNT(IF(a.decision = 'update', 1, NULL)) AS to_update,
-       COUNT(IF(a.decision = 'rename', 1, NULL)) AS to_rename,
+       COUNT(IF(a.decision IN ('rename', 'genus_transfer'), 1, NULL)) AS to_rename,
        COUNT(s.full_name) AS to_insert
 FROM name_matches m LEFT JOIN ready_species s USING (`order`, excel_row)
 LEFT JOIN targets a USING (`order`, excel_row)

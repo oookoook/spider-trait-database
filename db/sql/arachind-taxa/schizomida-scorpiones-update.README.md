@@ -1,7 +1,7 @@
 # Schizomida and Scorpiones update
 
 **This is no longer insert-only.** The two workbooks are authoritative for
-unambiguous, unlinked species and subspecies. Apply updates records in place,
+unambiguous species and subspecies, subject to the exceptions below. Apply updates records in place,
 inserts eligible additions and adds unambiguous Schizomida junior synonyms.
 It never deletes records, changes IDs, moves data or replaces existing aliases.
 Names absent from the workbooks are not removed.
@@ -37,8 +37,8 @@ less -S linked-review.tsv
 `data_records` counts all rows directly referencing this ID via `data.taxonomy_id`,
 regardless of dataset status. A protected ID can appear for several reasons;
 do not sum repeated counts. `stored_name` is the linked taxon, `flagged_name`
-the name under review. No linked taxon is rewritten, even when only its
-metadata differs. A unique direct match can still receive a new junior synonym.
+the name under review. Check `decision`: only `genus_transfer` authorizes a
+linked rename. A unique direct match can still receive a new junior synonym.
 The focused report lists concerns only, not every linked taxon.
 
 ### Other results
@@ -53,13 +53,11 @@ The focused report lists concerns only, not every linked taxon.
 - `candidate_name`: possible matches with reasons below. Read `decision`:
   `held` requires manual review, `protected` is linked, `rename` is scheduled.
 - `decision` / `taxonomy_id`: exact before/after list of proposed updates and
-  renames. Review family changes carefully, including **Hemiscorpiidae to
-  Hemiiscorpidae** as spelled in the scorpion workbook. Missing workbook
-  authorship or year does not erase a stored value.
+  renames. `genus_transfer` is included in `to_rename`.
 - `junior_name`: proposed synonym additions and conflicts (see below).
 - Summary per order: `unchanged + protected + held + to_update + to_rename + to_insert` equals
   `workbook_names` (394 Schizomida and 2,926 Scorpiones).
-  `protected` counts uniquely resolved linked workbook rows. Ambiguous
+  `protected` counts uniquely resolved linked rows except approved transfers. Ambiguous
   matches remain `held` even if one or more candidate IDs are linked.
 - Only the `to_insert` rows appear in the final list. Check these before applying.
 
@@ -72,6 +70,7 @@ The focused report lists concerns only, not every linked taxon.
 | `family_conflict` | A valid record in this genus uses another family. All conflicting IDs are listed. |
 | `missing_genus` | No valid genus-level record exists. The import does not create higher ranks. |
 | `known_variant` | A previous spelling or combination from the explicit candidate list is present. |
+| `deferred` | The pehuenche case is excluded pending review. |
 
 These checks flag candidates, not confirmed duplicates. Compare `matched_name`
 with `stored_name` (the target of an alias), authorship and the workbook row.
@@ -81,8 +80,17 @@ all rows because it lacks genus records.
 
 ### Replacement and synonym rules
 
-Unique valid direct matches can receive the workbook classification and
-authorship. A rename also requires an explicit old/new pair in `variants`,
+Existing authors and years are preserved, including on renames. Differences
+remain visible for review; only new records receive workbook authorship.
+The workbook spelling `Hemiiscorpidae` is corrected to `Hemiscorpiidae` in
+staging. Leave *Urophonius pehuenche* and its *Brachistosternus pehuenche*
+alias unchanged.
+
+The only linked-record exception is the transfer from *Neochactas* to
+*Auyantepuia* for **fravalae, gaillardi, kelleri, mottai, parvulus and sissomi**.
+Only genus and full name change; IDs and data links stay intact.
+
+A rename requires an explicit old/new pair in `variants`,
 matching structured and stored names, matching year and author (ignoring
 punctuation, case and accents), and a single target without competing workbook
 claims. Similar spelling alone never authorizes a rename.
