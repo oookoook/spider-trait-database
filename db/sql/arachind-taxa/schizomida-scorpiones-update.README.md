@@ -37,8 +37,9 @@ less -S linked-review.tsv
 `data_records` counts all rows directly referencing this ID via `data.taxonomy_id`,
 regardless of dataset status. A protected ID can appear for several reasons;
 do not sum repeated counts. `stored_name` is the linked taxon, `flagged_name`
-the name under review. Check `decision`: only `genus_transfer` authorizes a
-linked rename. A unique direct match can still receive a new junior synonym.
+the name under review. Check `decision`: `genus_transfer` permits a linked
+rename and `family_transfer` changes only the family. A unique direct match
+can still receive a new junior synonym.
 The focused report lists concerns only, not every linked taxon.
 
 ### Other results
@@ -53,10 +54,12 @@ The focused report lists concerns only, not every linked taxon.
 - `candidate_name`: possible matches with reasons below. Read `decision`:
   `held` requires manual review, `protected` is linked, `rename` is scheduled.
 - `decision` / `taxonomy_id`: exact before/after list of proposed updates and
-  renames. `genus_transfer` is included in `to_rename`.
+  renames. `genus_transfer` counts toward `to_rename`, `family_transfer` toward `to_update`.
 - `junior_name`: proposed synonym additions and conflicts (see below).
 - Summary per order: `unchanged + protected + held + to_update + to_rename + to_insert` equals
-  `workbook_names` (394 Schizomida and 2,926 Scorpiones).
+  `workbook_names` (394 Schizomida and 2,925 Scorpiones). Excel row 2767
+  (*Paruroctonus bantai bantai*) is excluded in favor of *Paruroctonus bantai*.
+  The separate *P. bantai saratoga* entry remains in scope.
   `protected` counts uniquely resolved linked rows except approved transfers. Ambiguous
   matches remain `held` even if one or more candidate IDs are linked.
 - Only the `to_insert` rows appear in the final list. Check these before applying.
@@ -86,9 +89,15 @@ The workbook spelling `Hemiiscorpidae` is corrected to `Hemiscorpiidae` in
 staging. Leave *Urophonius pehuenche* and its *Brachistosternus pehuenche*
 alias unchanged.
 
-The only linked-record exception is the transfer from *Neochactas* to
+The only linked renames are the transfers from *Neochactas* to
 *Auyantepuia* for **fravalae, gaillardi, kelleri, mottai, parvulus and sissomi**.
 Only genus and full name change; IDs and data links stay intact.
+
+Six family changes are approved even for linked species: *Ananteris balzanii*,
+*A. franckei*, *A. mauryi* and *A. otavianoi* from Ananteridae to Buthidae;
+*Aops oncodactylus* and *Urodacus planimanus* from Scorpionidae to Urodacidae.
+For *Ananteris inini* and *A. penitente*, existing Ananteridae records do not
+block insertion under Buthidae. All other conflict checks still apply.
 
 A rename requires an explicit old/new pair in `variants`,
 matching structured and stored names, matching year and author (ignoring

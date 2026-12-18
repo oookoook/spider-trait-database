@@ -9,6 +9,12 @@ WHERE a.decision = 'genus_transfer' AND t.genus = 'Neochactas'
   AND t.valid = 1 AND t.valid_id IS NULL;
 SET @transferred_taxa = ROW_COUNT();
 
+-- The six approved family changes preserve all other fields and data links.
+UPDATE taxonomy t JOIN targets a ON a.taxonomy_id = t.id
+SET t.family = a.family
+WHERE a.decision = 'family_transfer' AND t.valid = 1 AND t.valid_id IS NULL;
+SET @transferred_taxa = @transferred_taxa + ROW_COUNT();
+
 -- Recheck live links for every other change.
 UPDATE taxonomy t JOIN targets a ON a.taxonomy_id = t.id
 LEFT JOIN `data` d ON d.taxonomy_id = t.id

@@ -6,7 +6,8 @@
 -- schizomida.xlsx: 409 rows minus 15 marked fossils. Expand genus initials;
 -- omit subfamily; stage named junior synonyms separately below.
 -- Remove bibliographic year suffixes; Surazomus caiubi lacks authorship.
--- scorpiones -list.xlsx: 2926 rows, including two Paruroctonus subspecies.
+-- scorpiones -list.xlsx: 2925 of 2926 rows. Skip P. bantai bantai (2767);
+-- keep P. bantai (2766) and the separate P. bantai saratoga (2768).
 -- Binomial name overrides inconsistent Species cells in Excel rows
 -- 268, 933, 1206, 1484, 1929, 2218, 2530 and 2531.
 -- Only the six approved Neochactas transfers can rename linked taxa.
@@ -3210,7 +3211,6 @@ INSERT INTO incoming_species VALUES
 ('Scorpiones', 2764, 'Vaejovidae', 'Paruroctonus', 'baergi', NULL, '(Williams & Hadley, 1967)', 1967, 'Paruroctonus baergi'),
 ('Scorpiones', 2765, 'Vaejovidae', 'Paruroctonus', 'bajae', NULL, 'Williams, 1972', 1972, 'Paruroctonus bajae'),
 ('Scorpiones', 2766, 'Vaejovidae', 'Paruroctonus', 'bantai', NULL, '(Gertsch & Soleglad, 1966)', 1966, 'Paruroctonus bantai'),
-('Scorpiones', 2767, 'Vaejovidae', 'Paruroctonus', 'bantai', 'bantai', 'Gertsch & Soleglad, 1966', 1966, 'Paruroctonus bantai bantai'),
 ('Scorpiones', 2768, 'Vaejovidae', 'Paruroctonus', 'bantai', 'saratoga', 'Haradon, 1985', 1985, 'Paruroctonus bantai saratoga'),
 ('Scorpiones', 2769, 'Vaejovidae', 'Paruroctonus', 'becki', NULL, '(Gertsch & Allred, 1965)', 1965, 'Paruroctonus becki'),
 ('Scorpiones', 2770, 'Vaejovidae', 'Paruroctonus', 'boquillas', NULL, 'Sissom & Henson, 1998', 1998, 'Paruroctonus boquillas'),
@@ -3730,7 +3730,9 @@ INSERT INTO review_reasons
 SELECT s.`order`, s.excel_row, 'family_conflict', t.id, NULL
 FROM unmatched_species s
 JOIN genus_members t USING (`order`, genus)
-WHERE t.family <> s.family;
+WHERE t.family <> s.family
+  AND NOT (s.`order` = 'Scorpiones' AND s.family = 'Buthidae' AND t.family = 'Ananteridae'
+           AND s.full_name IN ('Ananteris inini', 'Ananteris penitente'));
 
 -- An alias has no publication year of its own. Also flag an old combination
 -- pointing to the incoming genus even when its target has a different year.
@@ -3848,6 +3850,13 @@ SELECT taxonomy_id, COUNT(*) AS workbook_claims FROM claims GROUP BY taxonomy_id
 CREATE TEMPORARY TABLE targets (PRIMARY KEY (`order`, excel_row), UNIQUE (taxonomy_id)) AS
 SELECT s.*, t.id AS taxonomy_id, COALESCE(l.data_records, 0) AS data_records,
        CASE WHEN v.taxonomy_id IS NOT NULL AND p.approved_transfer = 1 THEN 'genus_transfer'
+            WHEN s.`order` = 'Scorpiones' AND m.alias_only = 0 AND v.taxonomy_id IS NULL
+              AND ((t.family = 'Ananteridae' AND s.family = 'Buthidae'
+                    AND s.full_name IN ('Ananteris balzanii', 'Ananteris franckei',
+                                        'Ananteris mauryi', 'Ananteris otavianoi'))
+                OR (t.family = 'Scorpionidae' AND s.family = 'Urodacidae'
+                    AND s.full_name IN ('Aops oncodactylus', 'Urodacus planimanus')))
+            THEN 'family_transfer'
             WHEN l.taxonomy_id IS NOT NULL THEN 'protected'
             WHEN s.full_name IN ('Urophonius pehuenche', 'Brachistosternus pehuenche') THEN 'unchanged'
             WHEN v.taxonomy_id IS NOT NULL THEN 'rename'
@@ -3890,10 +3899,10 @@ LEFT JOIN targets a ON a.`order` = s.`order` AND a.excel_row = s.excel_row
 ORDER BY s.`order`, s.excel_row, r.reason, r.taxonomy_id, r.matched_name;
 
 SELECT a.`order`, a.excel_row, a.decision, a.taxonomy_id, a.data_records,
-       t.full_name AS stored_name, a.full_name AS incoming_name,
+       t.full_name AS stored_name, IF(a.decision = 'family_transfer', t.full_name, a.full_name) AS incoming_name,
        t.family AS stored_family, IF(a.decision = 'genus_transfer', t.family, a.family) AS planned_family
 FROM targets a JOIN taxonomy t ON t.id = a.taxonomy_id
-WHERE a.decision IN ('rename', 'update', 'genus_transfer')
+WHERE a.decision IN ('rename', 'update', 'genus_transfer', 'family_transfer')
 ORDER BY a.`order`, a.excel_row;
 
 CREATE TEMPORARY TABLE ready_species AS
@@ -3960,7 +3969,7 @@ WHERE target_id IS NOT NULL AND decision NOT IN ('existing', 'add');
 
 SELECT DISTINCT t.`order`, c.taxonomy_id AS protected_id, t.full_name AS stored_name,
        l.data_records, c.reason, c.excel_row, c.flagged_name,
-       IF(a.decision = 'genus_transfer', 'genus_transfer', 'protected') AS decision
+       IF(a.decision IN ('genus_transfer', 'family_transfer'), a.decision, 'protected') AS decision
 FROM concerns c JOIN data_links l USING (taxonomy_id)
 JOIN taxonomy t ON t.id = c.taxonomy_id
 LEFT JOIN targets a ON a.taxonomy_id = c.taxonomy_id
@@ -3970,7 +3979,7 @@ SELECT m.`order`, COUNT(*) AS workbook_names,
        COUNT(IF(a.decision = 'unchanged', 1, NULL)) AS unchanged,
        COUNT(IF(a.decision = 'protected', 1, NULL)) AS protected,
        COUNT(*) - COUNT(a.taxonomy_id) - COUNT(s.full_name) AS held,
-       COUNT(IF(a.decision = 'update', 1, NULL)) AS to_update,
+       COUNT(IF(a.decision IN ('update', 'family_transfer'), 1, NULL)) AS to_update,
        COUNT(IF(a.decision IN ('rename', 'genus_transfer'), 1, NULL)) AS to_rename,
        COUNT(s.full_name) AS to_insert
 FROM name_matches m LEFT JOIN ready_species s USING (`order`, excel_row)
